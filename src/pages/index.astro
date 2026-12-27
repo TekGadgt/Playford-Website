@@ -5,7 +5,7 @@ import SectionHeading from "../components/SectionHeading.astro";
 import ScoreViews from "../components/ScoreViews.astro";
 import ThemeSwitch from "../components/ThemeSwitch.astro";
 import TryIt from "../components/TryIt.astro";
-import { REPO_URL } from "../lib/site";
+import { REPO_URL, TANGLED_URL } from "../lib/site";
 import { logoZip } from "../lib/logoZip";
 
 const { bytes: zipBytes, svgCount } = await logoZip();
@@ -69,7 +69,7 @@ const themes = [
         <strong>Early development.</strong> There is no graphical editor yet. Everything below runs from a terminal or
         through an AI agent.
       </p>
-      <p class="repo-link"><a href={REPO_URL}>Source on GitHub</a></p>
+      <p class="repo-link"><a href={REPO_URL}>Source on GitHub</a> <span aria-hidden="true">·</span> <a href={TANGLED_URL}>Source on Tangled</a></p>
     </div>
   </header>
 
@@ -111,20 +111,30 @@ const themes = [
           the part-writing against common-practice rules and each instrument's range (<code>playford analyze</code>).
         </li>
         <li>
-          <strong>Voice.</strong> Chord symbols written out as piano chords, or in chorale style (<code
-            >playford voice</code
-          >).
+          <strong>Voice.</strong> Chord symbols written out as notes: piano chords, a chorale, or any ensemble of up to
+          eight voices, under and around a melody. Parts can sit out for some bars, and play held chords or patterns such
+          as an Alberti bass (<code>playford voice</code>).
         </li>
         <li>
           <strong>Exchange.</strong> Export to MusicXML 4.0 and MIDI. Import MusicXML, with a list of anything lost.
         </li>
         <li>
           <strong>Agents.</strong> <code>playford mcp</code> lets MCP clients such as Claude Code, Codex and Cursor read,
-          edit, analyze and voice scores through the same checked commands, inside one folder only.
+          edit, analyze and voice scores through the same checked commands, inside one folder only, with a backup of each
+          file before its first change.
         </li>
         <li>
-          <strong>Optional AI.</strong> Ask Claude, an OpenAI model or a local model about a score, with your own key.
-          Off until you set it up, and capped in tokens.
+          <strong>Optional AI.</strong> With your own key for Claude, an OpenAI model or a local model: ask about a score,
+          analyze its harmony, harmonize a melody, suggest a few bars to go on with, or compose a piece a section at a time.
+          A change is shown first and saved only when you accept it. Off until you set it up, and capped in tokens.
+        </li>
+        <li>
+          <strong>Libraries.</strong> The engine's crates are on crates.io:
+          <a href="https://crates.io/crates/playford-core">playford-core</a>,
+          <a href="https://crates.io/crates/playford-theory">playford-theory</a>,
+          <a href="https://crates.io/crates/playford-io">playford-io</a>,
+          <a href="https://crates.io/crates/playford-session">playford-session</a> and
+          <a href="https://crates.io/crates/playford-ai">playford-ai</a>.
         </li>
       </ul>
       <div class="prose">
@@ -132,8 +142,8 @@ const themes = [
           <strong>What doesn't work:</strong> Playford doesn't draw or play scores itself. Export to MuseScore, Dorico,
           Finale or Sibelius to see and hear them.
         </p>
-        <p>It installs from source, with Rust's <code>cargo</code>, from a clone of the repository:</p>
-        <pre tabindex="0" role="region" aria-label="Install command"><code>cargo install --path crates/playford-cli</code></pre>
+        <p>Install it with Rust's <code>cargo</code> (Rust 1.94.1 or later):</p>
+        <pre tabindex="0" role="region" aria-label="Install command"><code>cargo install playford</code></pre>
       </div>
     </section>
 
@@ -272,7 +282,7 @@ const themes = [
           >MIT license</a
         > or the <a href={`${REPO_URL}/blob/main/LICENSE-APACHE`}>Apache License 2.0</a>. <a href={REPO_URL}
           >Source on GitHub</a
-        >.
+        > and <a href={TANGLED_URL}>on Tangled</a>.
       </p>
       <p>
         Named after John Playford (1623–1686), the English music publisher behind <cite>The English Dancing Master</cite> (1651).
