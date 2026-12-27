@@ -1,0 +1,438 @@
+---
+import Base from "../layouts/Base.astro";
+import Logo from "../components/Logo.astro";
+import SectionHeading from "../components/SectionHeading.astro";
+import ScoreViews from "../components/ScoreViews.astro";
+import { REPO_URL } from "../lib/site";
+import { logoZip } from "../lib/logoZip";
+
+const { bytes: zipBytes, svgCount } = await logoZip();
+const zipKb = Math.ceil(zipBytes.byteLength / 1024);
+
+// BRAND.md's alt text for the logo shown as an example, cut down for the versions
+// that drop the staff lines and the f.
+const LOGO_EXAMPLE_ALT = {
+  full: "A half note with its stem down, forming a letter P, on three staff lines, with a forte sign below.",
+  compact: "A half note with its stem down, forming a letter P, with a forte sign below.",
+  small: "A half note with its stem down, forming a letter P.",
+};
+
+const logoVersions = [
+  { name: "Full", parts: "P, f and staff", range: "64px and up", use: "Site header, README, large app icons", size: 96, alt: LOGO_EXAMPLE_ALT.full },
+  { name: "Compact", parts: "P and f", range: "24 to 63px", use: "Toolbars, avatars, small app icons", size: 40, alt: LOGO_EXAMPLE_ALT.compact },
+  { name: "Small", parts: "P only", range: "Under 24px", use: "Favicon, menu bar", size: 20, alt: LOGO_EXAMPLE_ALT.small },
+];
+
+// Contrast ratios against the theme background, as listed in BRAND.md
+// (and recomputed with the WCAG 2 formula).
+const themes = [
+  {
+    name: "Light theme",
+    panel: "light",
+    swatches: [
+      { name: "Ivory", hex: "#F3EEE2", role: "Background", ratio: null },
+      { name: "Ink", hex: "#292332", role: "Text", ratio: "13.1:1" },
+      { name: "Madder", hex: "#A12820", role: "Accent: links, buttons, focus, the logo's staff lines", ratio: "6.4:1" },
+      { name: "Brown", hex: "#7A5A3A", role: "Secondary: section rules, captions", ratio: "5.4:1" },
+    ],
+  },
+  {
+    name: "Dark theme",
+    panel: "dark",
+    swatches: [
+      { name: "Ink", hex: "#292332", role: "Background", ratio: null },
+      { name: "Ivory", hex: "#F3EEE2", role: "Text", ratio: "13.1:1" },
+      { name: "Light madder", hex: "#F0917F", role: "Accent: links, buttons, focus, the logo's staff lines", ratio: "6.6:1" },
+      { name: "Ochre", hex: "#CCA778", role: "Secondary: section rules, captions", ratio: "6.8:1" },
+    ],
+  },
+] as const;
+---
+
+<Base>
+  <header class="wrap site-header">
+    <div class="masthead">
+      <Logo size={112} alt="" class="masthead-logo" />
+      <h1>Playford</h1>
+    </div>
+    <div class="prose">
+      <p class="lede">
+        Playford is open-source music notation software written in Rust: libraries, a command-line tool and an MCP
+        server for writing, checking and describing scores.
+      </p>
+      <p class="status">
+        <strong>Early development.</strong> There is no graphical editor yet. Everything below runs from a terminal or
+        through an AI agent.
+      </p>
+      <p class="repo-link"><a href={REPO_URL}>Source on GitHub</a></p>
+    </div>
+  </header>
+
+  <main id="main" class="wrap">
+    <section aria-labelledby="two-ways">
+      <SectionHeading id="two-ways">One score, two ways</SectionHeading>
+      <div class="prose">
+        <p>
+          Scores are plain text, in Playford Text Format (PTF). Here are the first two bars of a short piano piece, and
+          what <code>playford describe --full</code> says about them.
+        </p>
+      </div>
+      <ScoreViews />
+      <p class="prose after-views">
+        The description is what a screen reader user gets: every chord and note, in order, in words.
+      </p>
+    </section>
+
+    <section aria-labelledby="works-today">
+      <SectionHeading id="works-today">What works today</SectionHeading>
+      <ul class="prose works">
+        <li>
+          <strong>Write and edit.</strong> Create, show and edit PTF scores from the command line. Commands that change
+          a score say what changed and can be tried with <code>--dry-run</code>. <code>playford shell</code> edits
+          interactively, with undo.
+        </li>
+        <li>
+          <strong>Describe.</strong> Any score or range of bars, in sentences, for screen readers (<code
+            >playford describe</code
+          >).
+        </li>
+        <li>
+          <strong>Analyze.</strong> The key and key regions, the chord at each change with Roman numerals, and checks of
+          the part-writing against common-practice rules and each instrument's range (<code>playford analyze</code>).
+        </li>
+        <li>
+          <strong>Voice.</strong> Chord symbols written out as piano chords, or in chorale style (<code
+            >playford voice</code
+          >).
+        </li>
+        <li>
+          <strong>Exchange.</strong> Export to MusicXML 4.0 and MIDI. Import MusicXML, with a list of anything lost.
+        </li>
+        <li>
+          <strong>Agents.</strong> <code>playford mcp</code> lets MCP clients such as Claude Code, Codex and Cursor read,
+          edit, analyze and voice scores through the same checked commands, inside one folder only.
+        </li>
+        <li>
+          <strong>Optional AI.</strong> Ask Claude, an OpenAI model or a local model about a score, with your own key.
+          Off until you set it up, and capped in tokens.
+        </li>
+      </ul>
+      <div class="prose">
+        <p>
+          <strong>What doesn't work:</strong> Playford doesn't draw or play scores itself. Export to MuseScore, Dorico,
+          Finale or Sibelius to see and hear them.
+        </p>
+        <p>It installs from source, with Rust's <code>cargo</code>, from a clone of the repository:</p>
+        <pre tabindex="0" aria-label="Install command"><code>cargo install --path crates/playford-cli</code></pre>
+      </div>
+    </section>
+
+    <section aria-labelledby="brand">
+      <SectionHeading id="brand">Brand</SectionHeading>
+      <div class="prose">
+        <p>
+          The logo is a half note with its stem down, which is also the letter P, with a forte sign below it. Together
+          they read “Pf”.
+        </p>
+      </div>
+
+      <h3>Logo sizes</h3>
+      <p class="prose">The logo gets simpler as it gets smaller. Pick the version by its rendered height.</p>
+      <div class="logo-grid">
+        {
+          logoVersions.map((v) => (
+            <figure class="logo-version">
+              <div class="logo-panels">
+                <div class="panel panel-light">
+                  <Logo size={v.size} alt={v.alt} variant="light" />
+                  <span>On light</span>
+                </div>
+                <div class="panel panel-dark">
+                  <Logo size={v.size} alt={v.alt} variant="dark" />
+                  <span>On dark</span>
+                </div>
+              </div>
+              <figcaption>
+                <strong>{v.name}</strong> ({v.parts}): {v.range}.<br />
+                {v.use}.
+              </figcaption>
+            </figure>
+          ))
+        }
+      </div>
+
+      <h3>Logo rules</h3>
+      <ul class="prose">
+        <li>Clear space on every side: at least a quarter of the logo's height.</li>
+        <li>Do not recolor, rotate, stretch or outline it, or add effects.</li>
+        <li>Do not put it on a photo or a busy background.</li>
+        <li>Do not use the f on its own.</li>
+      </ul>
+
+      <h3>Color</h3>
+      <p class="prose">
+        Madder red and iron gall ink. Ratios are contrast against the theme's background. Each pairing passes WCAG AA
+        for body text only in the theme it is listed for.
+      </p>
+      <div class="swatch-themes">
+        {
+          themes.map((t) => (
+            <div class="swatch-theme">
+              <h4>{t.name}</h4>
+              <ul class="swatches">
+                {t.swatches.map((s) => (
+                  <li class="swatch">
+                    <span class:list={["chip", `panel-${t.panel}`]} aria-hidden="true">
+                      <span style={`background:${s.hex}`} />
+                    </span>
+                    <span class="swatch-text">
+                      <strong>{s.name}</strong> <code>{s.hex}</code>
+                      <br />
+                      {s.role}
+                      {s.ratio && (
+                        <>
+                          <br />
+                          Contrast {s.ratio}
+                        </>
+                      )}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))
+        }
+        <div class="swatch-theme">
+          <h4>Both themes</h4>
+          <ul class="swatches">
+            <li class="swatch">
+              <span class="chip panel-score" aria-hidden="true"><span style="background:#FFFFFF"></span></span>
+              <span class="swatch-text">
+                <strong>White</strong> <code>#FFFFFF</code>
+                <br />
+                Score: behind music notation only
+              </span>
+            </li>
+          </ul>
+        </div>
+      </div>
+      <ul class="prose">
+        <li>Never swap the themes' colors: madder on ink is 2.1:1, and ochre on ivory is 1.9:1.</li>
+        <li>Links are always underlined. Color alone does not mark them clearly enough.</li>
+        <li>Madder is a brand color, not an error color. Errors need an icon and words.</li>
+        <li>Music notation is always black on white, in both themes, with a border in the secondary color.</li>
+      </ul>
+
+      <h3>Type</h3>
+      <div class="type-samples">
+        <figure class="type-sample">
+          <p class="sample sample-heading">The English Dancing Master</p>
+          <figcaption><strong>IM Fell English</strong>, a revival of 17th-century type. Headings, 32px and up only.</figcaption>
+        </figure>
+        <figure class="type-sample">
+          <p class="sample sample-body">Every chord and note, in order, in words.</p>
+          <figcaption>
+            <strong>Atkinson Hyperlegible</strong>, designed for low-vision readers. Everything else: 18px, 1.6 line height.
+          </figcaption>
+        </figure>
+        <figure class="type-sample">
+          <p class="sample sample-mono">harmony 1-2: | C:2 Am:2 | Dm7:2 G7:2 |</p>
+          <figcaption><strong>Atkinson Hyperlegible Mono</strong>. Code and PTF.</figcaption>
+        </figure>
+      </div>
+      <p class="prose">
+        The name is always “Playford” in text, with a capital P. The package and command are <code>playford</code>.
+      </p>
+
+      <h3>Download</h3>
+      <p class="prose">
+        <a href="/downloads/playford-logo.zip" download
+          >Download the logo files (ZIP, {zipKb} KB)</a
+        >: {svgCount} SVG files, in full, compact and small, for light and dark backgrounds and in mono, with the brand
+        guide.
+      </p>
+    </section>
+  </main>
+
+  <footer class="wrap site-footer">
+    <div class="footer-rule" aria-hidden="true"></div>
+    <div class="prose">
+      <p>
+        Licensed under <a href={`${REPO_URL}/blob/main/LICENSE-MIT`}>MIT</a> OR <a
+          href={`${REPO_URL}/blob/main/LICENSE-APACHE`}>Apache-2.0</a
+        >, at your option. <a href={REPO_URL}>Source on GitHub</a>.
+      </p>
+      <p>
+        Named after John Playford (1623–1686), the English music publisher behind <cite>The English Dancing Master</cite> (1651).
+      </p>
+    </div>
+  </footer>
+</Base>
+
+<style>
+  .site-header {
+    padding-block: 2.5rem 0;
+  }
+  /* Clear space: at least a quarter of the logo's 112px height (28px) on every side. */
+  .masthead {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 28px;
+    margin-block-end: 2rem;
+  }
+  .masthead-logo :global(img) {
+    display: block;
+  }
+  .lede {
+    font-size: 1.25rem;
+  }
+  .status {
+    border-inline-start: 4px solid var(--secondary);
+    padding: 0.25rem 0 0.25rem 1rem;
+  }
+  .repo-link {
+    font-size: 1.15rem;
+  }
+  .after-views {
+    margin-block-start: 1.25rem;
+  }
+  .works li {
+    margin-block-end: 0.75rem;
+  }
+
+  /* Brand: fixed panels that show one theme whatever the page theme is. */
+  .panel-light {
+    background: var(--ivory);
+    color: var(--ink);
+  }
+  .panel-dark {
+    background: var(--ink);
+    color: var(--ivory);
+  }
+  .panel-score {
+    background: #ffffff;
+  }
+
+  .logo-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+    gap: 1.5rem;
+  }
+  .logo-version {
+    margin: 0;
+  }
+  .logo-panels {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border: 1px solid var(--secondary);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .panel {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 1rem 0.5rem 0.6rem;
+    min-block-size: 10rem;
+  }
+  .panel :global(img) {
+    margin-block: auto;
+    padding: 0; /* the panels give more than a quarter of the height as clear space */
+  }
+  .panel span {
+    font-size: 0.85rem;
+  }
+  .logo-version figcaption {
+    margin-block-start: 0.6rem;
+  }
+
+  h4 {
+    font-size: 1.05rem;
+    margin: 0 0 0.75rem;
+  }
+  .swatch-themes {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+    gap: 1.5rem 2rem;
+    margin-block-end: 1.5rem;
+  }
+  .swatches {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: 1rem;
+  }
+  .swatch {
+    display: flex;
+    gap: 1rem;
+    align-items: flex-start;
+  }
+  .chip {
+    flex: 0 0 auto;
+    display: grid;
+    place-items: center;
+    inline-size: 3.5rem;
+    block-size: 3.5rem;
+    border: 1px solid var(--secondary);
+    border-radius: 4px;
+  }
+  .chip span {
+    inline-size: 2.25rem;
+    block-size: 2.25rem;
+    border-radius: 2px;
+    outline: 1px solid color-mix(in srgb, var(--secondary) 60%, transparent);
+  }
+  @media (forced-colors: active) {
+    .chip span {
+      forced-color-adjust: none;
+    }
+  }
+
+  .type-samples {
+    display: grid;
+    gap: 1.5rem;
+    margin-block-end: 1.5rem;
+  }
+  .type-sample {
+    margin: 0;
+    padding-block-end: 1rem;
+    border-block-end: 1px solid var(--secondary);
+  }
+  .sample {
+    margin: 0 0 0.25rem;
+  }
+  .sample-heading {
+    font-family: var(--font-heading);
+    font-size: 2.5rem;
+    line-height: 1.2;
+  }
+  .sample-body {
+    font-size: 1.35rem;
+  }
+  .sample-mono {
+    font-family: var(--font-mono);
+    font-size: 1.1rem;
+    overflow-wrap: anywhere;
+  }
+
+  .site-footer {
+    padding-block: 4rem 3rem;
+  }
+  .footer-rule {
+    block-size: 17px;
+    border-block: 1px solid var(--secondary);
+    position: relative;
+    margin-block-end: 2rem;
+  }
+  .footer-rule::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    inset-block-start: 7px;
+    border-block-start: 1px solid var(--secondary);
+  }
+</style>

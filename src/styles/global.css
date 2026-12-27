@@ -1,0 +1,158 @@
+/* Theme variables from playford-brand/BRAND.md. */
+:root {
+  color-scheme: light dark;
+  --bg: #F3EEE2;
+  --text: #292332;
+  --accent: #A12820;
+  --on-accent: #F3EEE2;
+  --secondary: #7A5A3A;
+  --score-bg: #FFFFFF;
+  --score-ink: #000000;
+
+  /* Fixed brand values, for panels that show one theme whatever the page theme is. */
+  --ivory: #F3EEE2;
+  --ink: #292332;
+  --madder: #A12820;
+  --light-madder: #F0917F;
+  --brown: #7A5A3A;
+  --ochre: #CCA778;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #292332;
+    --text: #F3EEE2;
+    --accent: #F0917F;
+    --on-accent: #292332;
+    --secondary: #CCA778;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 112.5%; /* 18px body */
+  line-height: 1.6;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+}
+
+/* IM Fell English only at 32px and up. */
+h1,
+h2 {
+  font-family: var(--font-heading);
+  font-weight: 400;
+  line-height: 1.15;
+}
+h1 {
+  font-size: clamp(2.75rem, 2rem + 4vw, 4.5rem);
+  margin: 0;
+}
+h2 {
+  font-size: clamp(1.8rem, 1.6rem + 1vw, 2.4rem); /* never under 32px */
+}
+h3 {
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 1.3rem;
+  line-height: 1.3;
+  margin-block: 2.5rem 0.75rem;
+}
+
+p,
+ul,
+ol {
+  margin-block: 0 1rem;
+}
+
+a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+a:hover {
+  text-decoration-thickness: 2px;
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+code,
+pre,
+kbd {
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+}
+
+pre {
+  overflow-x: auto;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--secondary);
+  border-radius: 4px;
+  line-height: 1.55;
+  tab-size: 2;
+}
+pre code {
+  font-size: 0.85rem;
+}
+
+img,
+svg {
+  max-inline-size: 100%;
+}
+
+table {
+  border-collapse: collapse;
+}
+th,
+td {
+  text-align: start;
+  padding: 0.5rem 1rem 0.5rem 0;
+  border-block-end: 1px solid var(--secondary);
+  vertical-align: top;
+}
+
+.wrap {
+  max-inline-size: 70rem;
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 4vw, 2.5rem);
+}
+.prose {
+  max-inline-size: 44rem;
+}
+
+.skip-link {
+  position: absolute;
+  inset-inline-start: 1rem;
+  inset-block-start: -10rem;
+  background: var(--accent);
+  color: var(--on-accent);
+  padding: 0.5rem 1rem;
+  z-index: 10;
+}
+.skip-link:focus {
+  inset-block-start: 1rem;
+}
+
+.visually-hidden {
+  position: absolute !important;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

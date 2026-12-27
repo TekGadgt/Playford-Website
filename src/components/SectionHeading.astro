@@ -1,0 +1,44 @@
+---
+// A section heading sitting on three staff lines, with a gap in the lines where the
+// heading sits, as in the logo.
+interface Props {
+  id: string;
+}
+const { id } = Astro.props;
+---
+
+<div class="staff-heading">
+  <span class="lines" aria-hidden="true"></span>
+  <h2 id={id}><slot /></h2>
+  <span class="lines" aria-hidden="true"></span>
+</div>
+
+<style>
+  .staff-heading {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-block: 4.5rem 1.5rem;
+  }
+  .lines {
+    flex: 1 1 0;
+    block-size: 17px;
+    border-block: 1px solid var(--secondary);
+    position: relative;
+    min-inline-size: 1.5rem;
+  }
+  .lines::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    inset-block-start: 7px;
+    border-block-start: 1px solid var(--secondary);
+  }
+  .lines:first-child {
+    flex: 0 0 2.5rem;
+  }
+  h2 {
+    margin: 0;
+    flex: 0 1 auto;
+  }
+</style>

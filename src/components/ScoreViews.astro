@@ -1,0 +1,65 @@
+---
+// "One score, two ways." Each view is a <figure> in the .views grid, so later views
+// (the engraved score in prompt 3) are one more figure in the slot.
+import { twoBars } from "../data/examples";
+---
+
+<div class="views">
+  <figure class="view">
+    <figcaption id="view-ptf">PTF</figcaption>
+    <pre tabindex="0" aria-labelledby="view-ptf"><code>{twoBars.ptf}</code></pre>
+  </figure>
+  <figure class="view">
+    <figcaption id="view-described">Description</figcaption>
+    <div class="described" id="two-bars-description">
+      {twoBars.described.map((line) => <p>{line}</p>)}
+    </div>
+  </figure>
+  <slot />
+</div>
+
+<style>
+  .views {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+    gap: 1.5rem;
+    align-items: start;
+  }
+  /* Side by side when there is room: the PTF gets the wider column, so its longest line
+     (72 characters) fits without scrolling. */
+  @media (min-width: 64rem) {
+    .views {
+      grid-template-columns: minmax(0, 8fr) minmax(0, 5fr);
+    }
+  }
+  .view {
+    margin: 0;
+    min-inline-size: 0;
+  }
+  figcaption {
+    font-weight: 700;
+    color: var(--secondary);
+    font-size: 0.95rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin-block-end: 0.5rem;
+  }
+  pre {
+    margin: 0;
+    padding-inline: 1rem;
+  }
+  pre code {
+    font-size: 0.8rem;
+  }
+  .described {
+    border: 1px solid var(--secondary);
+    border-radius: 4px;
+    padding: 1rem 1.25rem;
+  }
+  .described p {
+    margin: 0;
+  }
+  .described p + p {
+    margin-block-start: 0.75rem;
+  }
+</style>

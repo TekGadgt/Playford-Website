@@ -1,0 +1,5 @@
+Try me. 1 part: Piano, 2 staves. 4 bars. 4 4 time, key C major. 7 harmony spans from bar 1 to bar 4.
+Bar 1, 4 4 time, key C major. Harmony: C from beat 1, A minor from beat 3. Piano staff 1: chord C 4, E 4, G 4, half; chord C 4, E 4, A 4, half. Piano staff 2: C 3, half; A 2, half.
+Bar 2. Harmony: D minor 7 from beat 1, G 7 from beat 3. Piano staff 1: chord C 4, F 4, A 4, half; chord B 3, F 4, G 4, half. Piano staff 2: D 3, half; G 3, half.
+Bar 3. Harmony: E minor from beat 1, A 7 from beat 3. Piano staff 1: chord B 3, E 4, G 4, half; chord C sharp 4, E 4, G 4, half. Piano staff 2: E 3, half; A 2, half.
+Bar 4. Harmony: D minor from beat 1. Piano staff 1: chord A 3, D 4, F 4, whole. Piano staff 2: D 3, whole.

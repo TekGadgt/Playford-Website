@@ -1,0 +1,27 @@
+---
+// Shows the light or dark logo by prefers-color-scheme, with no JavaScript.
+// Pick the version by rendered height (BRAND.md): full >= 64px, compact 24-63px, small < 24px.
+import { LOGOS, versionFor } from "../lib/logos";
+
+interface Props {
+  size: number;
+  alt: string;
+  /** "auto" follows the page theme; "light"/"dark" pins the variant for a fixed panel. */
+  variant?: "auto" | "light" | "dark";
+  class?: string;
+}
+
+const { size, alt, variant = "auto", class: className } = Astro.props;
+const files = LOGOS[versionFor(size)];
+---
+
+{
+  variant === "auto" ? (
+    <picture class={className}>
+      <source srcset={files.dark} media="(prefers-color-scheme: dark)" />
+      <img src={files.light} alt={alt} width={size} height={size} decoding="async" />
+    </picture>
+  ) : (
+    <img class={className} src={files[variant]} alt={alt} width={size} height={size} decoding="async" />
+  )
+}
