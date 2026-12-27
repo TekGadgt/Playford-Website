@@ -7,7 +7,8 @@
     "dev": "astro dev",
     "build": "astro check && astro build",
     "preview": "astro preview",
-    "astro": "astro"
+    "astro": "astro",
+    "test:a11y": "node scripts/a11y.mjs"
   },
   "dependencies": {
     "@fontsource/atkinson-hyperlegible": "^6.0.0",
@@ -18,7 +19,9 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
+    "@axe-core/playwright": "^4.14.1",
     "@types/node": "^26.6.12",
+    "playwright": "^1.66.1",
     "typescript": "^6.0.3"
   }
 }

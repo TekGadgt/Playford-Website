@@ -98,6 +98,11 @@ kbd {
   font-size: 0.9em;
 }
 
+/* Short inline commands such as `playford describe --full` should not break at a hyphen. */
+:not(pre) > code {
+  white-space: nowrap;
+}
+
 pre {
   overflow-x: auto;
   padding: 1rem 1.25rem;

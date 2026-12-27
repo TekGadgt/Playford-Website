@@ -1,0 +1,275 @@
+// Accessibility checks against the built site in dist/ (run `npm run build` first).
+//
+//   node scripts/a11y.mjs [--shots DIR]
+//
+// Runs axe (WCAG 2.2 A/AA plus best practices) in light, dark and forced-colors modes,
+// then checks what axe does not: headings, landmarks, the skip link, focus order and
+// visible focus, underlined links, keyboard access to scrolling regions, and overflow
+// at 320px, at 200% text size and with WCAG text-spacing overrides. Exits 1 on any failure.
+
+import { createServer } from "node:http";
+import { readFile, stat, mkdir } from "node:fs/promises";
+import { extname, join, normalize } from "node:path";
+import { chromium } from "playwright";
+import { AxeBuilder } from "@axe-core/playwright";
+
+const DIST = join(process.cwd(), "dist");
+const shotsArg = process.argv.indexOf("--shots");
+const SHOTS = shotsArg > 0 ? process.argv[shotsArg + 1] : undefined;
+
+const TYPES = {
+  ".html": "text/html; charset=utf-8",
+  ".css": "text/css",
+  ".js": "text/javascript",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".ico": "image/x-icon",
+  ".woff2": "font/woff2",
+  ".webmanifest": "application/manifest+json",
+  ".zip": "application/zip",
+};
+
+const server = createServer(async (req, res) => {
+  try {
+    let path = normalize(decodeURIComponent(new URL(req.url, "http://x").pathname));
+    let file = join(DIST, path);
+    if ((await stat(file).catch(() => null))?.isDirectory()) file = join(file, "index.html");
+    const body = await readFile(file);
+    res.writeHead(200, { "Content-Type": TYPES[extname(file)] ?? "application/octet-stream" });
+    res.end(body);
+  } catch {
+    res.writeHead(404).end("Not found");
+  }
+});
+await new Promise((r) => server.listen(0, "127.0.0.1", r));
+const BASE = `http://127.0.0.1:${server.address().port}/`;
+
+const failures = [];
+const fail = (where, msg) => failures.push(`[${where}] ${msg}`);
+
+const browser = await chromium.launch();
+if (SHOTS) await mkdir(SHOTS, { recursive: true });
+
+async function openPage({ width = 1280, height = 900, colorScheme = "light", forcedColors = "none", reducedMotion = "no-preference" } = {}) {
+  const context = await browser.newContext({ viewport: { width, height }, colorScheme, forcedColors, reducedMotion });
+  const page = await context.newPage();
+  const external = [];
+  page.on("request", (r) => {
+    if (!r.url().startsWith(BASE)) external.push(r.url());
+  });
+  await page.goto(BASE, { waitUntil: "networkidle" });
+  await page.evaluate(() => document.fonts.ready);
+  return { page, context, external };
+}
+
+async function shot(page, name) {
+  if (SHOTS) await page.screenshot({ path: join(SHOTS, `${name}.png`), fullPage: true });
+}
+
+/** Elements whose right edge passes the viewport, and whether the page scrolls sideways. */
+async function overflow(page) {
+  return page.evaluate(() => {
+    const vw = document.documentElement.clientWidth;
+    const pageScrolls = document.documentElement.scrollWidth > vw;
+    const offenders = [];
+    for (const el of document.querySelectorAll("body *")) {
+      // Content inside a scroll container that can be reached by keyboard is fine.
+      if (el.closest("pre[tabindex]")) continue;
+      const r = el.getBoundingClientRect();
+      const name = `${el.tagName.toLowerCase()}${el.className ? "." + String(el.className).split(" ")[0] : ""}`;
+      if (el.closest(".visually-hidden, .skip-link")) continue;
+      if (r.width && r.right > vw + 1) offenders.push(`${name}: right ${Math.round(r.right)} > ${vw}`);
+      if (r.width && r.left < -1) offenders.push(`${name}: left ${Math.round(r.left)} < 0`);
+    }
+    return { pageScrolls, offenders: offenders.slice(0, 10) };
+  });
+}
+
+// 1. axe in each colour mode.
+for (const mode of [
+  { name: "light", colorScheme: "light" },
+  { name: "dark", colorScheme: "dark" },
+  { name: "forced-colors", colorScheme: "dark", forcedColors: "active" },
+]) {
+  const { page, context, external } = await openPage(mode);
+  const results = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22a", "wcag22aa", "best-practice"])
+    .analyze();
+  for (const v of results.violations) {
+    fail(`axe ${mode.name}`, `${v.id} (${v.impact}): ${v.help}\n    ${v.nodes.map((n) => n.target.join(" ")).join("\n    ")}`);
+  }
+  console.log(`axe ${mode.name}: ${results.violations.length} violations, ${results.passes.length} rules passed, ${results.incomplete.length} need review`);
+  for (const i of results.incomplete) console.log(`  needs review: ${i.id} (${i.nodes.length}): ${i.help}`);
+  if (external.length) fail(mode.name, `third-party requests: ${external.join(", ")}`);
+  await shot(page, mode.name);
+  await context.close();
+}
+
+// 2. Structure, links, focus.
+{
+  const { page, context } = await openPage();
+  const s = await page.evaluate(() => {
+    const headings = [...document.querySelectorAll("h1,h2,h3,h4,h5,h6")].map((h) => ({ level: +h.tagName[1], text: h.textContent.trim() }));
+    const links = [...document.querySelectorAll("a[href]")].map((a) => ({
+      text: a.textContent.replace(/\s+/g, " ").trim(),
+      name: a.getAttribute("aria-label") ?? a.textContent.replace(/\s+/g, " ").trim(),
+      href: a.getAttribute("href"),
+      underlined: getComputedStyle(a).textDecorationLine.includes("underline"),
+    }));
+    const imgs = [...document.querySelectorAll("img")].map((i) => ({ src: i.getAttribute("src"), alt: i.getAttribute("alt") }));
+    const landmarks = {
+      banner: document.querySelectorAll("body > header").length,
+      main: document.querySelectorAll("main").length,
+      contentinfo: document.querySelectorAll("body > footer").length,
+    };
+    const scrollers = [...document.querySelectorAll("body *")]
+      .filter((el) => {
+        const cs = getComputedStyle(el);
+        return /(auto|scroll)/.test(cs.overflowX + cs.overflowY) && (el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight);
+      })
+      .map((el) => ({ tag: el.tagName.toLowerCase(), focusable: el.tabIndex >= 0, name: el.getAttribute("aria-label") ?? el.getAttribute("aria-labelledby") }));
+    return { headings, links, imgs, landmarks, scrollers, lang: document.documentElement.lang };
+  });
+
+  const h1s = s.headings.filter((h) => h.level === 1);
+  if (h1s.length !== 1) fail("headings", `expected one h1, found ${h1s.length}`);
+  s.headings.forEach((h, i) => {
+    if (i && h.level > s.headings[i - 1].level + 1) fail("headings", `"${h.text}" (h${h.level}) skips a level after h${s.headings[i - 1].level}`);
+  });
+  for (const [k, n] of Object.entries(s.landmarks)) if (n !== 1) fail("landmarks", `expected one ${k}, found ${n}`);
+  for (const l of s.links) {
+    if (!l.underlined && !l.href.startsWith("#")) fail("links", `not underlined: "${l.text}"`);
+    if (/^(here|click here|more|read more|link|download)$/i.test(l.name)) fail("links", `vague link text: "${l.name}"`);
+  }
+  // The same link text must always go to the same place.
+  const byText = new Map();
+  for (const l of s.links) {
+    if (byText.has(l.name) && byText.get(l.name) !== l.href) fail("links", `"${l.name}" goes to two places`);
+    byText.set(l.name, l.href);
+  }
+  for (const i of s.imgs) if (i.alt === null) fail("images", `no alt: ${i.src}`);
+  if (!s.lang) fail("lang", "no lang on <html>");
+
+  console.log("\nHeadings:\n" + s.headings.map((h) => `${"  ".repeat(h.level - 1)}h${h.level} ${h.text}`).join("\n"));
+  console.log("\nLinks:\n" + s.links.map((l) => `  "${l.name}" -> ${l.href}`).join("\n"));
+  console.log("\nImages:\n" + s.imgs.map((i) => `  ${i.src.split("/").pop()}: alt="${i.alt}"`).join("\n"));
+  console.log("\nScrolling regions at 1280px:", s.scrollers.length ? s.scrollers : "none");
+
+  // Tab through the page: the skip link comes first and works, every stop has a visible
+  // focus indicator, and every scrolling region is a stop.
+  await page.keyboard.press("Tab");
+  const first = await page.evaluate(() => ({ text: document.activeElement.textContent.trim(), href: document.activeElement.getAttribute("href"), visible: document.activeElement.getBoundingClientRect().top >= 0 }));
+  if (first.href !== "#main") fail("skip link", `first Tab stop is "${first.text}", not the skip link`);
+  if (!first.visible) fail("skip link", "skip link is off screen when focused");
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Tab");
+  const afterSkip = await page.evaluate(() => !!document.activeElement.closest("main"));
+  if (!afterSkip) fail("skip link", "Tab after the skip link does not land inside main");
+
+  await page.evaluate(() => document.activeElement.blur());
+  await page.goto(BASE);
+  const stops = [];
+  for (let i = 0; i < 60; i++) {
+    await page.keyboard.press("Tab");
+    const info = await page.evaluate(() => {
+      const el = document.activeElement;
+      if (!el || el === document.body) return null;
+      const cs = getComputedStyle(el);
+      return {
+        tag: el.tagName.toLowerCase(),
+        text: (el.getAttribute("aria-label") ?? (el.labels?.[0]?.textContent ? `${el.type} ${el.labels[0].textContent}` : el.textContent)).replace(/\s+/g, " ").trim().slice(0, 50),
+        outline: cs.outlineStyle !== "none" && parseFloat(cs.outlineWidth) >= 2,
+      };
+    });
+    if (!info || stops.some((s) => s.tag === info.tag && s.text === info.text && s === stops[0])) break;
+    stops.push(info);
+  }
+  console.log("\nTab order:\n" + stops.map((s, i) => `  ${i + 1}. <${s.tag}> ${s.text}${s.outline ? "" : "  ** no visible focus **"}`).join("\n"));
+  for (const st of stops) if (!st.outline) fail("focus", `no visible focus on <${st.tag}> "${st.text}"`);
+  await context.close();
+}
+
+// 3. Reflow at 320px, in both themes.
+for (const colorScheme of ["light", "dark"]) {
+  const { page, context } = await openPage({ width: 320, height: 640, colorScheme });
+  const o = await overflow(page);
+  if (o.pageScrolls) fail(`320px ${colorScheme}`, "page scrolls sideways");
+  for (const x of o.offenders) fail(`320px ${colorScheme}`, x);
+  const scrollers = await page.evaluate(() =>
+    [...document.querySelectorAll("pre")].filter((p) => p.scrollWidth > p.clientWidth).map((p) => ({ focusable: p.tabIndex >= 0, label: p.getAttribute("aria-label") ?? p.getAttribute("aria-labelledby") })),
+  );
+  for (const s of scrollers) if (!s.focusable || !s.label) fail(`320px ${colorScheme}`, "a scrolling code block cannot be reached by keyboard or has no name");
+  console.log(`\n320px ${colorScheme}: ${scrollers.length} code blocks scroll, all focusable: ${scrollers.every((s) => s.focusable)}`);
+  await shot(page, `320-${colorScheme}`);
+  await context.close();
+}
+
+// 4. 200% text size (the browser's default font size doubled, as a user setting would),
+//    at a 640px viewport (1280px at 200% zoom) and at 1280px.
+for (const width of [640, 1280]) {
+  const { page, context } = await openPage({ width, height: 900 });
+  await page.addStyleTag({ content: "html { font-size: 225% !important; }" }); // 2 x the site's 112.5%
+  const o = await overflow(page);
+  if (o.pageScrolls) fail(`200% text @${width}`, "page scrolls sideways");
+  for (const x of o.offenders) fail(`200% text @${width}`, x);
+  const clipped = await page.evaluate(() =>
+    [...document.querySelectorAll("p, li, h1, h2, h3, h4, figcaption, a, code")]
+      .filter((el) => el.scrollHeight > el.clientHeight + 2 && getComputedStyle(el).overflowY === "hidden")
+      .map((el) => el.textContent.slice(0, 40)),
+  );
+  for (const c of clipped) fail(`200% text @${width}`, `clipped: ${c}`);
+  await shot(page, `text200-${width}`);
+  await context.close();
+}
+
+// 5. WCAG 1.4.12 text spacing.
+{
+  const { page, context } = await openPage({ width: 1280 });
+  await page.addStyleTag({
+    content: "* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; } p { margin-bottom: 2em !important; }",
+  });
+  const o = await overflow(page);
+  if (o.pageScrolls) fail("text spacing", "page scrolls sideways");
+  for (const x of o.offenders) fail("text spacing", x);
+  await shot(page, "text-spacing");
+  await context.close();
+}
+
+// 6. Reduced motion: there should be no motion at all to reduce.
+{
+  const { page, context } = await openPage({ reducedMotion: "no-preference" });
+  const moving = await page.evaluate(() =>
+    [...document.querySelectorAll("*")]
+      .filter((el) => {
+        const cs = getComputedStyle(el);
+        return cs.animationName !== "none" || parseFloat(cs.transitionDuration) > 0;
+      })
+      .map((el) => el.tagName.toLowerCase()),
+  );
+  const smooth = await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior);
+  if (moving.length) fail("motion", `animated or transitioned elements: ${moving.join(", ")}`);
+  if (smooth === "smooth") fail("motion", "smooth scrolling is on");
+  console.log(`\nMotion: ${moving.length} animated elements, scroll-behavior ${smooth}`);
+  await context.close();
+}
+
+// 7. Forced colors: the fixed brand panels and swatches must keep their colours, and
+//    the logo must still be visible.
+{
+  const { page, context } = await openPage({ colorScheme: "dark", forcedColors: "active" });
+  const kept = await page.evaluate(() =>
+    [...document.querySelectorAll(".panel, .chip span")].map((el) => ({ cls: el.className.split(" ")[0], bg: getComputedStyle(el).backgroundColor, adjust: getComputedStyle(el).forcedColorAdjust })),
+  );
+  for (const k of kept) if (k.adjust !== "none") fail("forced colors", `.${k.cls} loses its brand colour (forced-color-adjust: ${k.adjust})`);
+  await shot(page, "forced-colors-full");
+  await context.close();
+}
+
+await browser.close();
+server.close();
+
+if (failures.length) {
+  console.error(`\n${failures.length} failure(s):\n` + failures.map((f) => "  " + f).join("\n"));
+  process.exit(1);
+}
+console.log("\nAll checks passed.");

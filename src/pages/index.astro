@@ -123,7 +123,7 @@ const themes = [
           Finale or Sibelius to see and hear them.
         </p>
         <p>It installs from source, with Rust's <code>cargo</code>, from a clone of the repository:</p>
-        <pre tabindex="0" aria-label="Install command"><code>cargo install --path crates/playford-cli</code></pre>
+        <pre tabindex="0" role="region" aria-label="Install command"><code>cargo install --path crates/playford-cli</code></pre>
       </div>
     </section>
 
@@ -258,9 +258,11 @@ const themes = [
     <div class="footer-rule" aria-hidden="true"></div>
     <div class="prose">
       <p>
-        Licensed under <a href={`${REPO_URL}/blob/main/LICENSE-MIT`}>MIT</a> OR <a
-          href={`${REPO_URL}/blob/main/LICENSE-APACHE`}>Apache-2.0</a
-        >, at your option. <a href={REPO_URL}>Source on GitHub</a>.
+        Licensed under MIT OR Apache-2.0, at your option: read the <a href={`${REPO_URL}/blob/main/LICENSE-MIT`}
+          >MIT license</a
+        > or the <a href={`${REPO_URL}/blob/main/LICENSE-APACHE`}>Apache License 2.0</a>. <a href={REPO_URL}
+          >Source on GitHub</a
+        >.
       </p>
       <p>
         Named after John Playford (1623–1686), the English music publisher behind <cite>The English Dancing Master</cite> (1651).
@@ -386,10 +388,11 @@ const themes = [
     border-radius: 2px;
     outline: 1px solid color-mix(in srgb, var(--secondary) 60%, transparent);
   }
-  @media (forced-colors: active) {
-    .chip span {
-      forced-color-adjust: none;
-    }
+  /* The panels and chips show brand colours as examples, so forced-colors mode must
+     not replace them. Their text pairs (ink on ivory, ivory on ink) are 13.1:1. */
+  .panel,
+  .chip span {
+    forced-color-adjust: none;
   }
 
   .type-samples {
