@@ -214,17 +214,22 @@ for (const mode of [
   await context.close();
 }
 
-// 2b. Links run into the words around them when the HTML loses a space (Astro's
+// 2b. Links, code and other inline text run into the words around them when the HTML loses a space (Astro's
 //     compression drops a line break between text and a tag), as in "crates.io:playford-core".
 {
   const { page, context } = await openPage();
   const glued = await page.evaluate(() => {
-    /** @type {Text[]} */
+    // Text nodes in order, and each <br> as a line break between them.
+    /** @type {Node[]} */
     const texts = [];
-    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-    for (let n = walker.nextNode(); n; n = walker.nextNode()) texts.push(n);
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      if (n.nodeType === Node.TEXT_NODE || n.nodeName === "BR") texts.push(n);
+    }
+    const textOf = (/** @type {Node} */ n) => (n.nodeName === "BR" ? "\n" : (n.textContent ?? ""));
     const out = [];
-    for (const a of document.querySelectorAll("a")) {
+    for (const a of document.querySelectorAll("a, code, strong, em, cite, kbd")) {
+      if (a.closest("pre")) continue;
       // Only the words of the same paragraph or list item are its neighbours.
       const block = a.closest("p, li, h1, h2, h3, h4, figcaption, td, th, dt, dd");
       if (!block) continue;
@@ -233,16 +238,16 @@ for (const mode of [
       if (first < 0) continue;
       let last = first;
       while (last + 1 < own.length && a.contains(own[last + 1])) last++;
-      const before = own.slice(0, first).map((t) => t.textContent).join("").slice(-1);
-      const after = (own[last + 1]?.textContent ?? "").slice(0, 1);
-      const text = a.textContent;
+      const before = own.slice(0, first).map(textOf).join("").slice(-1);
+      const after = (own[last + 1] ? textOf(own[last + 1]) : "").slice(0, 1);
+      const text = a.textContent ?? "";
       if (/[\p{L}\p{N},:;]/u.test(before) && /^[\p{L}\p{N}]/u.test(text)) out.push(`"…${before}${text}"`);
       if (/[\p{L}\p{N}]$/u.test(text) && /[\p{L}\p{N}(]/u.test(after)) out.push(`"${text}${after}…"`);
     }
     return out;
   });
-  for (const g of glued) fail("spacing", `a link runs into the text next to it: ${g}`);
-  console.log(`\nLink spacing: ${glued.length} glued`);
+  for (const g of glued) fail("spacing", `inline text runs into the text next to it: ${g}`);
+  console.log(`\nInline spacing: ${glued.length} glued`);
   await context.close();
 }
 
