@@ -31,6 +31,7 @@ The optional `www.playford.app` needs an `AAAA www 100::` record, proxied, and a
 
 - **The inline theme script and the three inline font styles:** each is allowed by its SHA-256 hash. The hashes are computed from the built HTML, so they always match.
 - **The WebAssembly engine:** allowed with `'wasm-unsafe-eval'`. The policy never allows `'unsafe-eval'` or `'unsafe-inline'`.
+- **Cloudflare Web Analytics:** the zone has Web Analytics on with automatic setup, so Cloudflare adds its beacon to each page as it is served. The policy allows the script from `https://static.cloudflareinsights.com` and its reports to `https://cloudflareinsights.com`. The beacon is not in the built HTML, so the local audit never sees it.
 
 The build fails if a page gains a `style` attribute or an inline event handler, because neither can be allowed by hash. `npm run test:a11y` serves `dist/` with the headers from `dist/_headers` and fails on any CSP violation.
 

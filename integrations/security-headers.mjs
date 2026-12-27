@@ -3,7 +3,8 @@
 // caching headers. Cloudflare serves the file's headers with the static assets.
 //
 // The CSP allows WebAssembly with 'wasm-unsafe-eval' and never allows 'unsafe-eval'
-// or 'unsafe-inline'. The build fails on anything a hash cannot cover: style
+// or 'unsafe-inline'. Cloudflare Web Analytics, which the zone injects into each page,
+// may load its beacon and send its reports. The build fails on anything a hash cannot cover: style
 // attributes and inline event handlers.
 import { createHash } from "node:crypto";
 import { readdir, readFile, writeFile } from "node:fs/promises";
@@ -26,12 +27,12 @@ async function htmlFiles(dir) {
 export function contentSecurityPolicy(scriptHashes, styleHashes) {
   return [
     "default-src 'none'",
-    ["script-src 'self' 'wasm-unsafe-eval'", ...scriptHashes].join(" "),
+    ["script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com", ...scriptHashes].join(" "),
     ["style-src 'self'", ...styleHashes].join(" "),
     "img-src 'self'",
     "font-src 'self'",
-    // The engine's .wasm file is fetched.
-    "connect-src 'self'",
+    // The engine's .wasm file is fetched; the analytics beacon reports to Cloudflare.
+    "connect-src 'self' https://cloudflareinsights.com",
     "manifest-src 'self'",
     "base-uri 'none'",
     "form-action 'none'",
