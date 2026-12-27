@@ -8,7 +8,8 @@
     "build": "astro check && astro build",
     "preview": "astro preview",
     "astro": "astro",
-    "test:a11y": "node scripts/a11y.mjs"
+    "test:a11y": "node scripts/a11y.mjs",
+    "render:score": "node scripts/render-score.mjs"
   },
   "dependencies": {
     "@fontsource/atkinson-hyperlegible": "^6.0.0",
@@ -22,6 +23,7 @@
     "@axe-core/playwright": "^4.14.1",
     "@types/node": "^26.6.12",
     "playwright": "^1.66.1",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "verovio": "^6.5.0"
   }
 }

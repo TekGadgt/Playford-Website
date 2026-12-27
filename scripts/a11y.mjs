@@ -265,6 +265,36 @@ for (const width of [640, 1280]) {
   await context.close();
 }
 
+// 7b. Engraved score: hidden from assistive technology, linked to the description,
+//     and black on white with a border whatever the theme.
+for (const colorScheme of ["light", "dark"]) {
+  const { page, context } = await openPage({ colorScheme });
+  const e = await page.evaluate(() => {
+    const fig = document.querySelector(".view-engraved");
+    const img = fig?.querySelector("img");
+    const score = fig?.querySelector(".score");
+    const desc = document.getElementById(fig?.getAttribute("aria-describedby") ?? "");
+    const cs = score && getComputedStyle(score);
+    return {
+      found: !!img,
+      alt: img?.getAttribute("alt"),
+      describedBy: !!desc && desc.textContent.includes("Bar 1"),
+      bg: cs?.backgroundColor,
+      border: cs ? `${cs.borderTopStyle} ${cs.borderTopColor}` : null,
+      loaded: !!img && img.complete && img.naturalWidth > 0,
+    };
+  });
+  if (!e.found) fail(`engraved ${colorScheme}`, "no engraved score");
+  else {
+    if (e.alt !== "") fail(`engraved ${colorScheme}`, `image is not hidden from assistive technology (alt=${JSON.stringify(e.alt)})`);
+    if (!e.describedBy) fail(`engraved ${colorScheme}`, "figure is not linked to the text description");
+    if (e.bg !== "rgb(255, 255, 255)") fail(`engraved ${colorScheme}`, `score background is ${e.bg}, not white`);
+    if (!e.border?.startsWith("solid")) fail(`engraved ${colorScheme}`, `no visible border (${e.border})`);
+    if (!e.loaded) fail(`engraved ${colorScheme}`, "SVG did not load");
+  }
+  await context.close();
+}
+
 // 8. Theme switch: native radios, applies and remembers the choice, can go back to
 //    the system setting, has no axe violations in an overridden theme, and is
 //    hidden when JavaScript is off.

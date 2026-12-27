@@ -1,10 +1,23 @@
 ---
-// "One score, two ways." Each view is a <figure> in the .views grid, so later views
-// (the engraved score in prompt 3) are one more figure in the slot.
+// "One score, three ways." Each view is a <figure> in the .views grid.
+// The engraved view is an SVG made at build time by scripts/render-score.mjs (Verovio
+// does not ship to the browser). It is hidden from assistive technology, since the
+// description says the same thing in words, and the figure points to that description.
 import { twoBars } from "../data/examples";
+import engraved from "../assets/scores/four-bars-1-2.svg?url";
+import engravedSvg from "../assets/scores/four-bars-1-2.svg?raw";
+
+const [, vbWidth, vbHeight] = /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(engravedSvg) ?? [];
+if (!vbWidth || !vbHeight) throw new Error("The engraved SVG has no viewBox");
 ---
 
 <div class="views">
+  <figure class="view view-engraved" aria-labelledby="view-engraved" aria-describedby="two-bars-description">
+    <figcaption id="view-engraved">Engraved <span class="credit">by Verovio, from Playford's MusicXML export</span></figcaption>
+    <div class="score">
+      <img src={engraved} alt="" width={Math.round(Number(vbWidth) * 2)} height={Math.round(Number(vbHeight) * 2)} />
+    </div>
+  </figure>
   <figure class="view">
     <figcaption id="view-ptf">PTF</figcaption>
     <pre tabindex="0" role="region" aria-labelledby="view-ptf"><code>{twoBars.ptf}</code></pre>
@@ -35,6 +48,32 @@ import { twoBars } from "../data/examples";
   .view {
     margin: 0;
     min-inline-size: 0;
+  }
+  .view-engraved {
+    grid-column: 1 / -1;
+  }
+  /* Notation is always black on white, in both themes, with a border in the secondary
+     colour (BRAND.md). */
+  .score {
+    background: var(--score-bg);
+    color: var(--score-ink);
+    border: 1px solid var(--secondary);
+    border-radius: 4px;
+    padding: 0.5rem 1rem;
+    inline-size: fit-content;
+    max-inline-size: 100%;
+    forced-color-adjust: none; /* keep the white page behind the black notation */
+  }
+  .score img {
+    display: block;
+    inline-size: 36rem;
+    max-inline-size: 100%;
+    block-size: auto;
+  }
+  .credit {
+    font-weight: 400;
+    text-transform: none;
+    letter-spacing: 0;
   }
   figcaption {
     font-weight: 700;
