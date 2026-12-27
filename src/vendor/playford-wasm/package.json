@@ -1,0 +1,11 @@
+{
+  "name": "playford-wasm",
+  "version": "0.1.0",
+  "description": "Playford's engine as WebAssembly, for the demo on playford.app",
+  "license": "MIT OR Apache-2.0",
+  "type": "module",
+  "main": "playford_wasm.js",
+  "types": "playford_wasm.d.ts",
+  "files": ["playford_wasm.js", "playford_wasm.d.ts", "playford_wasm_bg.wasm", "playford_wasm_bg.wasm.d.ts"],
+  "sideEffects": ["./snippets/*"]
+}

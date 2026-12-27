@@ -1,0 +1,35 @@
+/* tslint:disable */
+/* eslint-disable */
+export const memory: WebAssembly.Memory;
+export const __wbg_playford_free: (a: number, b: number) => void;
+export const __wbg_problem_free: (a: number, b: number) => void;
+export const __wbg_ptfproblem_free: (a: number, b: number) => void;
+export const playford_analyze: (a: number, b: number, c: number) => [number, number, number, number];
+export const playford_canRedo: (a: number) => number;
+export const playford_canUndo: (a: number) => number;
+export const playford_check: (a: number) => [number, number];
+export const playford_describe: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number, number];
+export const playford_midi: (a: number) => [number, number];
+export const playford_move: (a: number, b: number, c: number) => [number, number, number, number];
+export const playford_musicxml: (a: number) => [number, number, number, number];
+export const playford_new: (a: number, b: number, c: number, d: number) => [number, number, number];
+export const playford_redo: (a: number) => [number, number, number, number];
+export const playford_show: (a: number) => [number, number];
+export const playford_undo: (a: number) => [number, number, number, number];
+export const playford_voice: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
+export const problem_errors: (a: number) => [number, number];
+export const problem_text: (a: number) => [number, number];
+export const ptfproblem_bar: (a: number) => number;
+export const ptfproblem_column: (a: number) => number;
+export const ptfproblem_hint: (a: number) => [number, number];
+export const ptfproblem_line: (a: number) => number;
+export const ptfproblem_message: (a: number) => [number, number];
+export const ptfproblem_text: (a: number) => [number, number];
+export const __wbindgen_malloc: (a: number, b: number) => number;
+export const __wbindgen_realloc: (a: number, b: number, c: number, d: number) => number;
+export const __wbindgen_free: (a: number, b: number, c: number) => void;
+export const __wbindgen_externrefs: WebAssembly.Table;
+export const __externref_table_dealloc: (a: number) => void;
+export const __externref_table_alloc: () => number;
+export const __externref_drop_slice: (a: number, b: number) => void;
+export const __wbindgen_start: () => void;

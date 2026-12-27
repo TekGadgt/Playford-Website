@@ -1,0 +1,302 @@
+---
+// "Try it": Playford's engine, compiled to WebAssembly, running in the browser.
+// The page is complete without JavaScript: the text area holds the starter score and a
+// note says the demo needs JavaScript. src/scripts/try-it.ts turns it on, and loads
+// the engine only when a button is first pressed.
+import { readFile, stat } from "node:fs/promises";
+import { join } from "node:path";
+import { EXAMPLES } from "../data/tryExamples";
+
+const root = process.cwd();
+const examples = await Promise.all(
+  EXAMPLES.map(async (ex) => ({
+    label: ex.label,
+    file: ex.file,
+    voiceParts: ex.voiceParts,
+    text: await readFile(join(root, ex.path), "utf8"),
+  })),
+);
+const vendor = join(root, "src", "vendor", "playford-wasm");
+const commit = (await readFile(join(vendor, "SOURCE_COMMIT"), "utf8")).trim();
+const wasmMb = ((await stat(join(vendor, "playford_wasm_bg.wasm"))).size / 1e6).toFixed(1);
+const first = examples[0]!;
+
+const moves = [
+  { command: "where", label: "Where am I" },
+  { command: "next", label: "Next" },
+  { command: "prev", label: "Previous" },
+  { command: "next bar", label: "Next bar" },
+  { command: "prev bar", label: "Previous bar" },
+  { command: "up", label: "Staff above" },
+  { command: "down", label: "Staff below" },
+];
+---
+
+<div class="try" data-try>
+  <div class="prose">
+    <p>
+      This is Playford's engine, compiled to WebAssembly and running in your browser: the same Rust code as the
+      command-line tool, so each result below is what the command shown above it prints. Everything runs on your
+      device. Nothing you type is sent anywhere.
+    </p>
+    <p class="try-note" data-try-nojs>
+      The demo needs JavaScript and WebAssembly, which are off or missing in this browser. Here is the score it starts
+      with. With Playford installed, <code>playford describe {first.file} --full</code> describes it.
+    </p>
+  </div>
+
+  <div class="try-examples" role="group" aria-labelledby="try-examples-label" data-try-controls hidden>
+    <h3 id="try-examples-label">Examples</h3>
+    <div class="buttons">
+      {
+        examples.map((ex, i) => (
+          <button type="button" data-example={i}>
+            {ex.label}
+          </button>
+        ))
+      }
+    </div>
+  </div>
+
+  <div class="try-score">
+    <label for="try-ptf" class="field-label">Score, in PTF</label>
+    <p id="try-ptf-help" class="help" data-try-controls hidden>
+      Edit it as you like. The buttons below work on what is here; voicing and undo write the result back.
+    </p>
+    <textarea
+      id="try-ptf"
+      rows="9"
+      wrap="off"
+      spellcheck="false"
+      autocomplete="off"
+      autocapitalize="off"
+      readonly
+      aria-describedby="try-ptf-help try-ptf-errors">{first.text}</textarea
+    >
+    <div id="try-ptf-errors" class="ptf-errors" data-try-errors></div>
+  </div>
+
+  <div class="try-commands" data-try-controls hidden>
+    <div role="group" aria-labelledby="try-commands-label">
+      <h3 id="try-commands-label">Commands</h3>
+      <p class="parts-field">
+        <label for="try-parts" class="field-label">Parts to voice into</label>
+        <span id="try-parts-help" class="help">Part names, highest first, separated by commas.</span>
+        <input
+          id="try-parts"
+          type="text"
+          value={first.voiceParts.join(", ")}
+          autocomplete="off"
+          spellcheck="false"
+          aria-describedby="try-parts-help"
+        />
+      </p>
+      <div class="buttons">
+        <button type="button" data-action="voice">Voice the chords</button>
+        <button type="button" data-action="describe">Describe</button>
+        <button type="button" data-action="analyze">Analyze</button>
+        <button type="button" data-action="undo">Undo</button>
+        <button type="button" data-action="redo">Redo</button>
+        <button type="button" data-action="reset">Reset</button>
+      </div>
+      <div class="buttons">
+        <button type="button" data-action="musicxml">Download MusicXML</button>
+        <button type="button" data-action="midi">Download MIDI</button>
+      </div>
+    </div>
+
+    <div role="group" aria-labelledby="try-read-label" aria-describedby="try-read-help">
+      <h3 id="try-read-label">Read through the score</h3>
+      <p id="try-read-help" class="help">
+        Each move says where it lands, as <code>playford shell</code> does. This is what a screen reader user hears while
+        reading a score.
+      </p>
+      <div class="buttons">
+        {
+          moves.map((m) => (
+            <button type="button" data-move={m.command}>
+              {m.label}
+            </button>
+          ))
+        }
+      </div>
+    </div>
+
+    <h3 id="try-output-label">Output</h3>
+    <p class="help" id="try-output-help">
+      Lines starting with <code>$</code> are commands; lines starting with <code>&gt;</code> are typed in <code>playford shell</code> with the score open. The engine ({wasmMb} MB, built from commit <code>{commit.slice(0, 7)}</code>) loads when you first press a
+      button.
+    </p>
+    <div
+      class="terminal"
+      role="region"
+      tabindex="0"
+      aria-labelledby="try-output-label"
+      aria-describedby="try-output-help"
+      data-try-output
+    >
+      <p class="placeholder">Nothing yet.</p>
+    </div>
+  </div>
+
+  <p class="try-note" role="alert" data-try-failed hidden>
+    Playford's engine could not load in this browser, so the buttons cannot run. The score is still here to read, and
+    the command-line tool runs the same commands.
+  </p>
+  <div class="visually-hidden" role="status" data-try-status></div>
+
+  <script type="application/json" data-try-examples set:html={JSON.stringify(examples).replace(/</g, "\\u003c")} />
+</div>
+
+<script>
+  import { setUpTryIt } from "../scripts/try-it";
+  const root = document.querySelector<HTMLElement>("[data-try]");
+  if (root) setUpTryIt(root);
+</script>
+
+<style>
+  .try {
+    display: grid;
+    gap: 1.25rem;
+  }
+  .try > *,
+  .try-commands > * {
+    margin-block: 0;
+  }
+  .try-commands {
+    display: grid;
+    gap: 1.25rem;
+  }
+  h3 {
+    margin-block: 0 0.5rem;
+  }
+  .field-label {
+    display: block;
+    font-weight: 700;
+  }
+  .help {
+    margin-block: 0.25rem 0.5rem;
+    color: var(--text);
+  }
+  .buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .buttons + .buttons {
+    margin-block-start: 0.5rem;
+  }
+  /* :global so the "Go to line" buttons the script adds get it too. */
+  .try :global(button) {
+    font: inherit;
+    color: var(--text);
+    background: var(--bg);
+    border: 2px solid var(--accent);
+    border-radius: 4px;
+    padding: 0.35rem 0.85rem;
+    cursor: pointer;
+  }
+  .try :global(button:hover) {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  textarea,
+  input {
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    color: var(--text);
+    background: var(--bg);
+    border: 2px solid var(--secondary);
+    border-radius: 4px;
+    padding: 0.5rem 0.75rem;
+    box-sizing: border-box;
+  }
+  textarea {
+    display: block;
+    inline-size: 100%;
+    line-height: 1.5;
+    resize: vertical;
+  }
+  textarea[aria-invalid="true"] {
+    border-style: dashed;
+    border-color: var(--accent);
+  }
+  input {
+    display: block;
+    inline-size: min(100%, 24rem);
+  }
+  .parts-field .help {
+    display: block;
+  }
+  .parts-field {
+    margin-block: 0 0.75rem;
+  }
+  .ptf-errors:empty {
+    display: none;
+  }
+  .ptf-errors {
+    margin-block-start: 0.5rem;
+    border-inline-start: 4px solid var(--accent);
+    padding-inline-start: 0.75rem;
+  }
+  .ptf-errors :global(p),
+  .ptf-errors :global(ul) {
+    margin-block: 0.25rem;
+  }
+  .ptf-errors :global(li + li) {
+    margin-block-start: 0.5rem;
+  }
+  .ptf-errors :global(button) {
+    margin-inline-start: 0.5rem;
+    padding: 0 0.5rem;
+  }
+  .try-note {
+    border-inline-start: 4px solid var(--secondary);
+    padding-inline-start: 0.75rem;
+  }
+
+  /* The output: a terminal in the brand's dark colours, whatever the page theme. */
+  .terminal {
+    background: var(--ink);
+    color: var(--ivory);
+    border: 1px solid var(--secondary);
+    border-radius: 4px;
+    padding: 0.75rem 1rem;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    line-height: 1.5;
+    max-block-size: 28rem;
+    overflow: auto;
+  }
+  .terminal :global(p),
+  .terminal :global(pre) {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: visible;
+    font: inherit;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .terminal :global(.entry + .entry) {
+    margin-block-start: 0.85rem;
+  }
+  .terminal :global(.cmd) {
+    color: var(--ochre);
+  }
+  .terminal :global(.note),
+  .terminal .placeholder {
+    color: var(--ochre);
+    font-style: italic;
+  }
+  .terminal :global(.problem) {
+    color: var(--light-madder);
+  }
+  .terminal :global(.problem-label) {
+    font-weight: 700;
+  }
+  .terminal :global(code) {
+    font: inherit;
+    white-space: inherit;
+  }
+</style>

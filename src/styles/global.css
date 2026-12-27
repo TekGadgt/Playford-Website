@@ -186,6 +186,11 @@ td {
   inset-block-start: 1rem;
 }
 
+/* An element hidden with the attribute stays hidden even if a rule gives it a display. */
+[hidden] {
+  display: none !important;
+}
+
 .visually-hidden {
   position: absolute !important;
   inline-size: 1px;

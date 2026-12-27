@@ -27,6 +27,7 @@ const TYPES = {
   ".woff2": "font/woff2",
   ".webmanifest": "application/manifest+json",
   ".zip": "application/zip",
+  ".wasm": "application/wasm",
 };
 
 const server = createServer(async (req, res) => {
@@ -357,6 +358,151 @@ for (const colorScheme of ["light", "dark"]) {
     await ctx.close();
   }
   console.log("\nTheme switch: checked");
+}
+
+// 9. Try it: the engine loads only when a button is first pressed, results appear under
+//    their command and are announced, PTF errors name the line and are tied to the text
+//    area, Tab leaves the text area, nothing goes to another host, and the section
+//    still makes sense with JavaScript off or when the engine cannot load.
+{
+  const where = "try it";
+  const sectionAxe = async (page, label) => {
+    const r = await new AxeBuilder({ page })
+      .include("[data-try]")
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22a", "wcag22aa", "best-practice"])
+      .analyze();
+    for (const v of r.violations) fail(`axe ${label}`, `${v.id}: ${v.help}\n    ${v.nodes.map((n) => n.target.join(" ")).join("\n    ")}`);
+  };
+  const lastResult = (page) => page.locator("[data-try-output] .entry").last();
+  const status = (page) => page.locator("[data-try-status]");
+  const waitForEntries = (page, n) =>
+    page.waitForFunction((n) => document.querySelectorAll("[data-try-output] .entry").length >= n, n, { timeout: 15000 });
+  const press = async (page, name) => {
+    // Keyboard only: focus the button and press Enter.
+    await page.getByRole("button", { name, exact: true }).focus();
+    await page.keyboard.press("Enter");
+  };
+
+  for (const colorScheme of ["light", "dark"]) {
+    const { page, context, external } = await openPage({ colorScheme });
+    const wasmRequests = [];
+    page.on("request", (r) => {
+      if (r.url().endsWith(".wasm")) wasmRequests.push(r.url());
+    });
+    if (await page.locator("[data-try-nojs]").isVisible()) fail(where, "the no-JavaScript note shows with JavaScript on");
+    if (await page.locator("#try-ptf").evaluate((/** @type {HTMLTextAreaElement} */ t) => t.readOnly)) fail(where, "the text area is still read-only");
+    await page.waitForTimeout(300);
+    if (wasmRequests.length) fail(where, "the engine loaded before anything was pressed");
+    await sectionAxe(page, `try it, ${colorScheme}, before use`);
+
+    // Tab leaves the text area.
+    await page.locator("#try-ptf").focus();
+    await page.keyboard.press("Tab");
+    if (await page.evaluate(() => document.activeElement?.id === "try-ptf")) fail(where, "Tab does not leave the text area");
+
+    // Describe: the real engine's output, under its command, announced as a summary.
+    await press(page, "Describe");
+    await waitForEntries(page, 1);
+    if (!wasmRequests.length) fail(where, "no .wasm request after the first press");
+    const cmd = await lastResult(page).locator(".cmd").innerText();
+    if (cmd !== "$ playford describe starter.ptf --full") fail(where, `Describe shows "${cmd}"`);
+    const described = await lastResult(page).locator("pre").innerText();
+    if (!described.startsWith("Try me. 1 part: Piano, 2 staves.") || !described.includes("\nBar 4.")) fail(where, `unexpected Describe output: ${described}`);
+    await page.waitForTimeout(150);
+    const said = await status(page).innerText();
+    if (!/^Describe: 5 lines in the output\. It starts: Try me\./.test(said)) fail(where, `Describe announced "${said}"`);
+
+    // Voice writes the result back; Undo takes it out again.
+    await press(page, "Voice the chords");
+    await waitForEntries(page, 2);
+    const voiced = await page.locator("#try-ptf").inputValue();
+    if (!voiced.includes("<C4 E4 G4>:2")) fail(where, "voicing did not reach the text area");
+    if ((await lastResult(page).locator(".cmd").innerText()) !== "$ playford voice starter.ptf --part Piano") fail(where, "wrong voice command");
+
+    // Moves are announced in full, word for word as shown.
+    await press(page, "Next bar");
+    await waitForEntries(page, 3);
+    await page.waitForTimeout(150);
+    const moved = await lastResult(page).locator("pre").innerText();
+    if ((await status(page).innerText()) !== moved) fail(where, `move announced "${await status(page).innerText()}", shown "${moved}"`);
+    if (!moved.includes("bar 2")) fail(where, `Next bar says "${moved}"`);
+    if ((await page.evaluate(() => document.activeElement?.textContent)) !== "Next bar") fail(where, "focus left the button that was pressed");
+
+    await press(page, "Undo");
+    await waitForEntries(page, 4);
+    if (!(await page.locator("#try-ptf").inputValue()).includes("piano.1 1-4: | R | R | R | R |")) fail(where, "Undo did not restore the text");
+    await press(page, "Redo");
+    await press(page, "Undo");
+    await press(page, "Undo");
+    await waitForEntries(page, 7);
+    const nothing = await lastResult(page).innerText();
+    if (!nothing.includes("Problem:") || !nothing.includes("there is nothing to undo")) fail(where, `second Undo shows "${nothing}"`);
+
+    // Downloads are files made in the page.
+    const [download] = await Promise.all([page.waitForEvent("download"), press(page, "Download MIDI")]);
+    if (download.suggestedFilename() !== "starter.mid") fail(where, `MIDI download is called ${download.suggestedFilename()}`);
+    const bytes = await (await import("node:fs/promises")).readFile(await download.path());
+    if (bytes.subarray(0, 4).toString() !== "MThd") fail(where, "the MIDI download is not a MIDI file");
+
+    // An example with a mistake: the error names the line, is tied to the text area, and
+    // "Go to line" puts the cursor on it.
+    await press(page, "Two mistakes");
+    await press(page, "Analyze");
+    await page.waitForFunction(() => document.querySelector("#try-ptf")?.getAttribute("aria-invalid") === "true", null, { timeout: 5000 });
+    const described_by = await page.locator("#try-ptf").getAttribute("aria-describedby");
+    if (!described_by?.split(" ").includes("try-ptf-errors")) fail(where, "errors are not in the text area's description");
+    const errText = await page.locator("#try-ptf-errors").innerText();
+    if (!errText.includes("Line 7, column 30, bar 1")) fail(where, `the error does not name its place: ${errText}`);
+    await page.waitForTimeout(150);
+    if (!(await status(page).innerText()).includes("line 7")) fail(where, `error announced as "${await status(page).innerText()}"`);
+    await press(page, "Go to line 7");
+    const sel = await page.locator("#try-ptf").evaluate((/** @type {HTMLTextAreaElement} */ t) => ({ focused: document.activeElement === t, text: t.value.slice(t.selectionStart, t.selectionEnd) }));
+    if (!sel.focused || sel.text !== "H5:4") fail(where, `Go to line 7 selects "${sel.text}", focused ${sel.focused}`);
+    await sectionAxe(page, `try it, ${colorScheme}, after use`);
+    await shot(page, `try-it-${colorScheme}`);
+
+    // Fixing the mistake clears the error.
+    await page.locator("#try-ptf").fill((await page.locator("#try-ptf").inputValue()).replace("H5:4", "B4:4"));
+    await press(page, "Analyze");
+    await page.waitForFunction(() => !document.querySelector("#try-ptf")?.hasAttribute("aria-invalid"), null, { timeout: 5000 }).catch(() => {});
+    const second = await page.locator("#try-ptf-errors").innerText();
+    if (!second.includes("Line 8")) fail(where, `after the first fix, the next error is not shown: ${second}`);
+
+    if (external.length) fail(where, `requests to other hosts: ${external.join(", ")}`);
+    await context.close();
+  }
+
+  // 320px wide after use: nothing sticks out.
+  {
+    const { page, context } = await openPage({ width: 320, height: 800 });
+    await press(page, "Analyze");
+    await waitForEntries(page, 1);
+    const o = await overflow(page);
+    if (o.pageScrolls || o.offenders.length) fail(`${where} 320px`, o.offenders.join("; ") || "page scrolls sideways");
+    await context.close();
+  }
+
+  // The engine cannot load: say so, keep the score.
+  {
+    const { page, context } = await openPage();
+    await page.route("**/*.wasm", (route) => route.abort());
+    await press(page, "Describe");
+    await page.locator("[data-try-failed]").waitFor({ state: "visible", timeout: 5000 }).catch(() => fail(where, "no message when the engine fails to load"));
+    if (!(await page.locator("#try-ptf").inputValue()).startsWith("ptf 1")) fail(where, "the score is gone after a failed load");
+    await context.close();
+  }
+
+  // JavaScript off: the starter score and the note, and no controls.
+  {
+    const ctx = await browser.newContext({ javaScriptEnabled: false });
+    const p = await ctx.newPage();
+    await p.goto(BASE);
+    if (!(await p.locator("[data-try-nojs]").isVisible())) fail(where, "no note with JavaScript off");
+    if (!(await p.locator("#try-ptf").inputValue()).includes('title "Try me"')) fail(where, "no starter score with JavaScript off");
+    if (await p.getByRole("button", { name: "Describe" }).isVisible()) fail(where, "buttons show with JavaScript off");
+    await ctx.close();
+  }
+  console.log("\nTry it: checked");
 }
 
 await browser.close();

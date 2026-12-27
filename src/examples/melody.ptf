@@ -1,0 +1,8 @@
+ptf 1
+title "Melody and chords"
+part vln "Violin" clefs treble
+part pno "Piano" clefs treble bass
+
+global 1-4: | time 3/4 key G major | | | |
+harmony 1-4: | G:2. | C:4 D7:2 | Em:4 C:4 D:4 | G:2. |
+vln 1-4:     | D5:4 B4:4 G4:4 | E5:4 D5:4 C5:4 | B4:4 C5:4 A4:4 | G4:2. |
