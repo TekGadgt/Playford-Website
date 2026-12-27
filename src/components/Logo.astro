@@ -1,6 +1,8 @@
 ---
-// Shows the light or dark logo by prefers-color-scheme, with no JavaScript.
-// Pick the version by rendered height (BRAND.md): full >= 64px, compact 24-63px, small < 24px.
+// The logo in the version and colour that fit its rendered height and background.
+// Versions by height (BRAND.md): full >= 64px, compact 24-63px, small < 24px.
+// "auto" renders the light and dark files and shows the one for the page theme with
+// CSS (.for-light / .for-dark in global.css), so it follows the theme switch too.
 import { LOGOS, versionFor } from "../lib/logos";
 
 interface Props {
@@ -17,10 +19,10 @@ const files = LOGOS[versionFor(size)];
 
 {
   variant === "auto" ? (
-    <picture class={className}>
-      <source srcset={files.dark} media="(prefers-color-scheme: dark)" />
-      <img src={files.light} alt={alt} width={size} height={size} decoding="async" />
-    </picture>
+    <span class:list={["logo", className]}>
+      <img class="for-light" src={files.light} alt={alt} width={size} height={size} decoding="async" />
+      <img class="for-dark" src={files.dark} alt={alt} width={size} height={size} decoding="async" />
+    </span>
   ) : (
     <img class={className} src={files[variant]} alt={alt} width={size} height={size} decoding="async" />
   )

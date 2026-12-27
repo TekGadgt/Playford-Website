@@ -1,0 +1,134 @@
+---
+// Theme switch: System (follow prefers-color-scheme), Light or Dark.
+// Native radio buttons, so arrow keys, labels and screen reader announcements work
+// as usual. It is hidden until its script runs: without JavaScript the page follows
+// the system setting and shows no control that would do nothing.
+// The choice is kept in localStorage on this device only (no cookie, nothing sent).
+// ThemeInit, in <head>, applies a stored choice before the page is painted.
+const options = [
+  { value: "system", label: "System" },
+  { value: "light", label: "Light" },
+  { value: "dark", label: "Dark" },
+];
+---
+
+<fieldset class="theme-switch" hidden>
+  <legend>Theme</legend>
+  <div class="options">
+    {
+      options.map((o) => (
+        <label>
+          <input type="radio" name="theme" value={o.value} checked={o.value === "system"} />
+          <span>{o.label}</span>
+        </label>
+      ))
+    }
+  </div>
+</fieldset>
+
+<script>
+  import { applyTheme, storedTheme, storeTheme, type Theme } from "../lib/theme";
+
+  const fieldset = document.querySelector<HTMLFieldSetElement>(".theme-switch");
+  if (fieldset) {
+    const current = storedTheme();
+    applyTheme(current); // also brings the theme-color tags in line with a stored choice
+    for (const input of fieldset.querySelectorAll<HTMLInputElement>('input[name="theme"]')) {
+      input.checked = input.value === current;
+      input.addEventListener("change", () => {
+        if (!input.checked) return;
+        const theme = input.value as Theme;
+        storeTheme(theme);
+        applyTheme(theme);
+      });
+    }
+    fieldset.hidden = false;
+  }
+</script>
+
+<style>
+  .theme-switch {
+    border: 0;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    font-size: 0.95rem;
+    max-inline-size: 100%;
+  }
+  .theme-switch[hidden] {
+    display: none;
+  }
+  legend {
+    float: inline-start; /* keeps the legend on the same line as the options */
+    padding: 0;
+    margin-inline-end: 0.75rem;
+    line-height: 2.25rem;
+    color: var(--secondary);
+    font-weight: 700;
+  }
+  .options {
+    display: inline-flex;
+    border: 1px solid var(--secondary);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  label {
+    position: relative;
+    display: block;
+    cursor: pointer;
+  }
+  label + label {
+    border-inline-start: 1px solid var(--secondary);
+  }
+  /* The radio stays in the accessibility tree and takes keyboard focus; the label is
+     what is drawn. */
+  input {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  span {
+    display: block;
+    padding: 0.3rem 0.85rem;
+    min-block-size: 2.25rem; /* well over the 24px minimum target */
+    line-height: 1.65rem;
+  }
+  input:checked + span {
+    background: var(--accent);
+    color: var(--on-accent);
+    font-weight: 700;
+  }
+  input:focus-visible + span {
+    outline: 3px solid var(--accent);
+    outline-offset: -6px;
+    border-radius: 3px;
+  }
+  input:checked:focus-visible + span {
+    outline-color: var(--on-accent);
+  }
+  @media (forced-colors: active) {
+    /* Use system colours, and stop the browser replacing the background with Canvas
+       (which left HighlightText on Canvas, invisible). */
+    span {
+      forced-color-adjust: none;
+      background: Canvas;
+      color: CanvasText;
+    }
+    input:checked + span {
+      background: Highlight;
+      color: HighlightText;
+    }
+    input:focus-visible + span {
+      outline-color: CanvasText;
+    }
+    input:checked:focus-visible + span {
+      outline-color: HighlightText;
+    }
+  }
+</style>

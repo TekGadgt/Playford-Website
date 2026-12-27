@@ -1,6 +1,7 @@
 ---
 import { Font } from "astro:assets";
 import "../styles/global.css";
+import ThemeInit from "../components/ThemeInit.astro";
 import { DESCRIPTION, SITE_URL, TITLE } from "../lib/site";
 
 const canonical = new URL(Astro.url.pathname, SITE_URL).href;
@@ -16,6 +17,7 @@ const ogImage = new URL("/og-image.png", SITE_URL).href;
     <meta name="description" content={DESCRIPTION} />
     <link rel="canonical" href={canonical} />
     <meta name="color-scheme" content="light dark" />
+    <ThemeInit />
     <meta name="theme-color" content="#F3EEE2" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#292332" media="(prefers-color-scheme: dark)" />
 

@@ -265,6 +265,70 @@ for (const width of [640, 1280]) {
   await context.close();
 }
 
+// 8. Theme switch: native radios, applies and remembers the choice, can go back to
+//    the system setting, has no axe violations in an overridden theme, and is
+//    hidden when JavaScript is off.
+{
+  const bgOf = (page) => page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
+  const IVORY = "rgb(243, 238, 226)";
+  const INK = "rgb(41, 35, 50)";
+
+  // System says light; pick Dark by keyboard.
+  const { page, context } = await openPage({ colorScheme: "light" });
+  if (await page.locator(".theme-switch").isHidden()) fail("theme switch", "hidden with JavaScript on");
+  const system = page.getByRole("radio", { name: "System" });
+  if (!(await system.isChecked())) fail("theme switch", "System is not selected by default");
+  await system.focus();
+  await page.keyboard.press("ArrowRight"); // Light
+  await page.keyboard.press("ArrowRight"); // Dark
+  if (!(await page.getByRole("radio", { name: "Dark" }).isChecked())) fail("theme switch", "arrow keys do not move the selection");
+  if ((await bgOf(page)) !== INK) fail("theme switch", `Dark on a light system: background is ${await bgOf(page)}`);
+  if (!(await page.locator("header .for-dark").isVisible()) || (await page.locator("header .for-light").isVisible())) {
+    fail("theme switch", "header logo does not follow the chosen theme");
+  }
+  const forced = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa", "best-practice"]).analyze();
+  for (const v of forced.violations) fail("axe Dark chosen on light system", `${v.id}: ${v.help}\n    ${v.nodes.map((n) => n.target.join(" ")).join("\n    ")}`);
+  await shot(page, "theme-dark-chosen");
+
+  // The choice survives a reload, with no flash: the attribute is set before scripts load.
+  await page.reload({ waitUntil: "domcontentloaded" });
+  const early = await page.evaluate(() => document.documentElement.dataset.theme);
+  if (early !== "dark") fail("theme switch", `stored choice not applied before load (data-theme=${early})`);
+  await page.waitForLoadState("networkidle");
+  if (!(await page.getByRole("radio", { name: "Dark" }).isChecked())) fail("theme switch", "stored choice not shown in the switch");
+  const meta = await page.evaluate(() => [...document.querySelectorAll('meta[name="theme-color"]')].map((m) => m.content));
+  if (meta.some((c) => c !== "#292332")) fail("theme switch", `theme-color not updated: ${meta.join(", ")}`);
+
+  // Back to System.
+  await page.getByRole("radio", { name: "System" }).click();
+  const after = await page.evaluate(() => ({ attr: document.documentElement.dataset.theme ?? null, stored: localStorage.getItem("playford-theme") }));
+  if (after.attr || after.stored) fail("theme switch", `System leaves data-theme=${after.attr}, stored=${after.stored}`);
+  if ((await bgOf(page)) !== IVORY) fail("theme switch", "System on a light system is not light");
+  await context.close();
+
+  // System says dark; pick Light.
+  {
+    const { page, context } = await openPage({ colorScheme: "dark" });
+    await page.getByRole("radio", { name: "Light" }).click();
+    if ((await bgOf(page)) !== IVORY) fail("theme switch", "Light on a dark system is not light");
+    const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa", "best-practice"]).analyze();
+    for (const v of r.violations) fail("axe Light chosen on dark system", `${v.id}: ${v.help}`);
+    await shot(page, "theme-light-chosen");
+    await context.close();
+  }
+
+  // JavaScript off: no switch, system theme still works.
+  {
+    const ctx = await browser.newContext({ javaScriptEnabled: false, colorScheme: "dark" });
+    const p = await ctx.newPage();
+    await p.goto(BASE);
+    if (await p.locator(".theme-switch").isVisible()) fail("theme switch", "visible with JavaScript off");
+    if ((await bgOf(p)) !== INK) fail("theme switch", "system dark theme broken with JavaScript off");
+    await ctx.close();
+  }
+  console.log("\nTheme switch: checked");
+}
+
 await browser.close();
 server.close();
 

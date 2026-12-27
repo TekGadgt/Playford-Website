@@ -1,4 +1,6 @@
-/* Theme variables from playford-brand/BRAND.md. */
+/* Theme variables from playford-brand/BRAND.md.
+   The theme follows prefers-color-scheme unless the visitor picks one with the theme
+   switch, which sets data-theme="light" or "dark" on <html>. */
 :root {
   color-scheme: light dark;
   --bg: #F3EEE2;
@@ -18,13 +20,44 @@
   --ochre: #CCA778;
 }
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
     --bg: #292332;
     --text: #F3EEE2;
     --accent: #F0917F;
     --on-accent: #292332;
     --secondary: #CCA778;
   }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #292332;
+  --text: #F3EEE2;
+  --accent: #F0917F;
+  --on-accent: #292332;
+  --secondary: #CCA778;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+/* Content that exists in a light and a dark version (the header logo). */
+.for-dark {
+  display: none;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .for-dark {
+    display: revert;
+  }
+  :root:not([data-theme="light"]) .for-light {
+    display: none;
+  }
+}
+:root[data-theme="dark"] .for-dark {
+  display: revert;
+}
+:root[data-theme="dark"] .for-light {
+  display: none;
 }
 
 *,

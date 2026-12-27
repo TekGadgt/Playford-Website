@@ -3,6 +3,7 @@ import Base from "../layouts/Base.astro";
 import Logo from "../components/Logo.astro";
 import SectionHeading from "../components/SectionHeading.astro";
 import ScoreViews from "../components/ScoreViews.astro";
+import ThemeSwitch from "../components/ThemeSwitch.astro";
 import { REPO_URL } from "../lib/site";
 import { logoZip } from "../lib/logoZip";
 
@@ -51,6 +52,9 @@ const themes = [
 
 <Base>
   <header class="wrap site-header">
+    <div class="topbar">
+      <ThemeSwitch />
+    </div>
     <div class="masthead">
       <Logo size={112} alt="" class="masthead-logo" />
       <h1>Playford</h1>
@@ -273,7 +277,18 @@ const themes = [
 
 <style>
   .site-header {
-    padding-block: 2.5rem 0;
+    padding-block: 1rem 0;
+  }
+  .topbar {
+    display: flex;
+    justify-content: flex-end;
+    min-block-size: 2.4rem; /* reserve the switch's space so the page does not jump when it appears */
+    margin-block-end: 1.25rem;
+  }
+  @media (max-width: 30rem) {
+    .topbar {
+      justify-content: flex-start;
+    }
   }
   /* Clear space: at least a quarter of the logo's 112px height (28px) on every side. */
   .masthead {
@@ -283,8 +298,9 @@ const themes = [
     gap: 28px;
     margin-block-end: 2rem;
   }
-  .masthead-logo :global(img) {
+  .masthead-logo {
     display: block;
+    line-height: 0;
   }
   .lede {
     font-size: 1.25rem;

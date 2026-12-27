@@ -1,0 +1,12 @@
+---
+// Applies a stored theme choice before the first paint, so a visitor who picked a
+// theme never sees a flash of the other one. Must stay tiny and inline in <head>.
+// Same storage key and values as src/lib/theme.ts.
+---
+
+<script is:inline>
+  try {
+    var t = localStorage.getItem("playford-theme");
+    if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
+  } catch (e) {}
+</script>
