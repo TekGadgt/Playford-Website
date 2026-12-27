@@ -11,19 +11,21 @@ interface Props {
   /** "auto" follows the page theme; "light"/"dark" pins the variant for a fixed panel. */
   variant?: "auto" | "light" | "dark";
   class?: string;
+  /** "lazy" for logos below the fold; the default loads them straight away. */
+  loading?: "eager" | "lazy";
 }
 
-const { size, alt, variant = "auto", class: className } = Astro.props;
+const { size, alt, variant = "auto", class: className, loading } = Astro.props;
 const files = LOGOS[versionFor(size)];
 ---
 
 {
   variant === "auto" ? (
     <span class:list={["logo", className]}>
-      <img class="for-light" src={files.light} alt={alt} width={size} height={size} decoding="async" />
-      <img class="for-dark" src={files.dark} alt={alt} width={size} height={size} decoding="async" />
+      <img class="for-light" src={files.light} alt={alt} width={size} height={size} loading={loading} decoding="async" />
+      <img class="for-dark" src={files.dark} alt={alt} width={size} height={size} loading={loading} decoding="async" />
     </span>
   ) : (
-    <img class={className} src={files[variant]} alt={alt} width={size} height={size} decoding="async" />
+    <img class={className} src={files[variant]} alt={alt} width={size} height={size} loading={loading} decoding="async" />
   )
 }
