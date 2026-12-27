@@ -11,7 +11,8 @@
     "test:a11y": "node scripts/a11y.mjs",
     "render:score": "node scripts/render-score.mjs",
     "check:examples": "node scripts/check-examples.mjs",
-    "wasm:copy": "node scripts/copy-wasm.mjs"
+    "wasm:copy": "node scripts/copy-wasm.mjs",
+    "deploy": "npm run build && npm run test:a11y && wrangler deploy"
   },
   "dependencies": {
     "@fontsource/atkinson-hyperlegible": "^6.0.0",
@@ -26,6 +27,7 @@
     "@types/node": "^26.6.12",
     "playwright": "^1.66.1",
     "typescript": "^6.0.3",
-    "verovio": "^6.5.0"
+    "verovio": "^6.5.0",
+    "wrangler": "^4.177.0"
   }
 }

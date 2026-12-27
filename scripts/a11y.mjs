@@ -30,13 +30,27 @@ const TYPES = {
   ".wasm": "application/wasm",
 };
 
+// The headers Cloudflare will send, from dist/_headers (written by the build), so every
+// check runs under the real Content-Security-Policy.
+const HEADER_RULES = [];
+for (const line of (await readFile(join(DIST, "_headers"), "utf8")).split("\n")) {
+  if (!line.trim() || line.startsWith("#")) continue;
+  if (!/^\s/.test(line)) HEADER_RULES.push({ prefix: line.trim().replace(/\*$/, ""), headers: {} });
+  else {
+    const [name, ...value] = line.trim().split(":");
+    HEADER_RULES.at(-1).headers[name] = value.join(":").trim();
+  }
+}
+const headersFor = (path) => Object.assign({}, ...HEADER_RULES.filter((r) => path.startsWith(r.prefix)).map((r) => r.headers));
+if (!headersFor("/")["Content-Security-Policy"]) throw new Error("dist/_headers has no Content-Security-Policy");
+
 const server = createServer(async (req, res) => {
   try {
     let path = normalize(decodeURIComponent(new URL(req.url, "http://x").pathname));
     let file = join(DIST, path);
     if ((await stat(file).catch(() => null))?.isDirectory()) file = join(file, "index.html");
     const body = await readFile(file);
-    res.writeHead(200, { "Content-Type": TYPES[extname(file)] ?? "application/octet-stream" });
+    res.writeHead(200, { ...headersFor(path), "Content-Type": TYPES[extname(file)] ?? "application/octet-stream" });
     res.end(body);
   } catch {
     res.writeHead(404).end("Not found");
@@ -49,11 +63,21 @@ const failures = [];
 const fail = (where, msg) => failures.push(`[${where}] ${msg}`);
 
 const browser = await chromium.launch();
+
+/** Fails on any Content-Security-Policy violation the page reports. */
+function watchCsp(page) {
+  page.on("console", (msg) => {
+    if (msg.type() === "error" && /Content Security Policy/i.test(msg.text())) fail("CSP", msg.text());
+  });
+}
 if (SHOTS) await mkdir(SHOTS, { recursive: true });
 
-async function openPage({ width = 1280, height = 900, colorScheme = "light", forcedColors = "none", reducedMotion = "no-preference" } = {}) {
-  const context = await browser.newContext({ viewport: { width, height }, colorScheme, forcedColors, reducedMotion });
+// userStyles: the check adds a stylesheet standing in for the reader's own (text size,
+// text spacing). A CSP does not apply to user stylesheets, so those pages bypass it.
+async function openPage({ width = 1280, height = 900, colorScheme = "light", forcedColors = "none", reducedMotion = "no-preference", userStyles = false } = {}) {
+  const context = await browser.newContext({ viewport: { width, height }, colorScheme, forcedColors, reducedMotion, bypassCSP: userStyles });
   const page = await context.newPage();
+  watchCsp(page);
   const external = [];
   page.on("request", (r) => {
     if (!r.url().startsWith(BASE)) external.push(r.url());
@@ -208,7 +232,7 @@ for (const colorScheme of ["light", "dark"]) {
 // 4. 200% text size (the browser's default font size doubled, as a user setting would),
 //    at a 640px viewport (1280px at 200% zoom) and at 1280px.
 for (const width of [640, 1280]) {
-  const { page, context } = await openPage({ width, height: 900 });
+  const { page, context } = await openPage({ width, height: 900, userStyles: true });
   await page.addStyleTag({ content: "html { font-size: 225% !important; }" }); // 2 x the site's 112.5%
   const o = await overflow(page);
   if (o.pageScrolls) fail(`200% text @${width}`, "page scrolls sideways");
@@ -225,7 +249,7 @@ for (const width of [640, 1280]) {
 
 // 5. WCAG 1.4.12 text spacing.
 {
-  const { page, context } = await openPage({ width: 1280 });
+  const { page, context } = await openPage({ width: 1280, userStyles: true });
   await page.addStyleTag({
     content: "* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; } p { margin-bottom: 2em !important; }",
   });
@@ -364,7 +388,7 @@ for (const colorScheme of ["light", "dark"]) {
 //    their command and are announced, PTF errors name the line and are tied to the text
 //    area, Tab leaves the text area, nothing goes to another host, and the section
 //    still makes sense with JavaScript off or when the engine cannot load.
-{
+try {
   const where = "try it";
   const sectionAxe = async (page, label) => {
     const r = await new AxeBuilder({ page })
@@ -503,6 +527,9 @@ for (const colorScheme of ["light", "dark"]) {
     await ctx.close();
   }
   console.log("\nTry it: checked");
+} catch (err) {
+  // A step that times out (the engine never answered, say) is a failure like the others.
+  fail("try it", `stopped: ${err.message.split("\n")[0]}`);
 }
 
 await browser.close();

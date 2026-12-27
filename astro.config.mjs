@@ -1,5 +1,6 @@
 // @ts-check
 import { defineConfig, fontProviders } from "astro/config";
+import securityHeaders from "./integrations/security-headers.mjs";
 
 // Fonts are the Latin-subset woff2 files from the @fontsource packages in node_modules,
 // so the build never fetches from a CDN and the site serves its own font files.
@@ -15,6 +16,8 @@ export default defineConfig({
   output: "static",
   trailingSlash: "ignore",
   build: { format: "directory" },
+  // Writes dist/_headers with a hash-based Content-Security-Policy for Cloudflare.
+  integrations: [securityHeaders()],
   // Ship every asset as a file (no data: URIs), so a later Content-Security-Policy stays simple.
   vite: { build: { assetsInlineLimit: 0 } },
   fonts: [

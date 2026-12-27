@@ -1,0 +1,20 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "playford-site",
+  "compatibility_date": "2026-12-01",
+  // Static assets only: no Worker script runs. Cloudflare serves dist/ from the edge
+  // and applies dist/_headers (the CSP and caching, written at build time by
+  // integrations/security-headers.mjs).
+  "assets": {
+    "directory": "./dist",
+    // /downloads/playford-logo.zip and the like are served as built; a path that
+    // does not exist gets a plain 404.
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "none"
+  },
+  // Production: a route on the proxied playford.app zone. The zone needs a proxied
+  // DNS record for the apex (see DEPLOY.md); wrangler does not change DNS.
+  "routes": [{ "pattern": "playford.app/*", "zone_name": "playford.app" }],
+  "workers_dev": false,
+  "preview_urls": false
+}

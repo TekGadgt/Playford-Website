@@ -193,7 +193,7 @@ const themes = [
                 {t.swatches.map((s) => (
                   <li class="swatch">
                     <span class:list={["chip", `panel-${t.panel}`]} aria-hidden="true">
-                      <span style={`background:${s.hex}`} />
+                      <span class={`fill-${s.hex.slice(1).toLowerCase()}`} />
                     </span>
                     <span class="swatch-text">
                       <strong>{s.name}</strong> <code>{s.hex}</code>
@@ -216,7 +216,7 @@ const themes = [
           <h4>Both themes</h4>
           <ul class="swatches">
             <li class="swatch">
-              <span class="chip panel-score" aria-hidden="true"><span style="background:#FFFFFF"></span></span>
+              <span class="chip panel-score" aria-hidden="true"><span class="fill-ffffff"></span></span>
               <span class="swatch-text">
                 <strong>White</strong> <code>#FFFFFF</code>
                 <br />
@@ -410,6 +410,16 @@ const themes = [
     border-radius: 2px;
     outline: 1px solid color-mix(in srgb, var(--secondary) 60%, transparent);
   }
+  /* Swatch fills, as classes rather than style attributes so the CSP needs no
+     'unsafe-hashes'. */
+  .fill-f3eee2 { background: #F3EEE2; }
+  .fill-292332 { background: #292332; }
+  .fill-a12820 { background: #A12820; }
+  .fill-7a5a3a { background: #7A5A3A; }
+  .fill-f0917f { background: #F0917F; }
+  .fill-cca778 { background: #CCA778; }
+  .fill-ffffff { background: #FFFFFF; }
+
   /* The panels and chips show brand colours as examples, so forced-colors mode must
      not replace them. Their text pairs (ink on ivory, ivory on ink) are 13.1:1. */
   .panel,
