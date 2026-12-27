@@ -214,6 +214,38 @@ for (const mode of [
   await context.close();
 }
 
+// 2b. Links run into the words around them when the HTML loses a space (Astro's
+//     compression drops a line break between text and a tag), as in "crates.io:playford-core".
+{
+  const { page, context } = await openPage();
+  const glued = await page.evaluate(() => {
+    /** @type {Text[]} */
+    const texts = [];
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) texts.push(n);
+    const out = [];
+    for (const a of document.querySelectorAll("a")) {
+      // Only the words of the same paragraph or list item are its neighbours.
+      const block = a.closest("p, li, h1, h2, h3, h4, figcaption, td, th, dt, dd");
+      if (!block) continue;
+      const own = texts.filter((t) => block.contains(t));
+      const first = own.findIndex((t) => a.contains(t));
+      if (first < 0) continue;
+      let last = first;
+      while (last + 1 < own.length && a.contains(own[last + 1])) last++;
+      const before = own.slice(0, first).map((t) => t.textContent).join("").slice(-1);
+      const after = (own[last + 1]?.textContent ?? "").slice(0, 1);
+      const text = a.textContent;
+      if (/[\p{L}\p{N},:;]/u.test(before) && /^[\p{L}\p{N}]/u.test(text)) out.push(`"…${before}${text}"`);
+      if (/[\p{L}\p{N}]$/u.test(text) && /[\p{L}\p{N}(]/u.test(after)) out.push(`"${text}${after}…"`);
+    }
+    return out;
+  });
+  for (const g of glued) fail("spacing", `a link runs into the text next to it: ${g}`);
+  console.log(`\nLink spacing: ${glued.length} glued`);
+  await context.close();
+}
+
 // 3. Reflow at 320px, in both themes.
 for (const colorScheme of ["light", "dark"]) {
   const { page, context } = await openPage({ width: 320, height: 640, colorScheme });

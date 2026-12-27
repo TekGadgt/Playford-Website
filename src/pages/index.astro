@@ -8,6 +8,9 @@ import TryIt from "../components/TryIt.astro";
 import { REPO_URL, TANGLED_URL } from "../lib/site";
 import { logoZip } from "../lib/logoZip";
 
+// The library crates published on crates.io (the CLI, `playford`, is in the install line).
+const CRATES = ["playford-core", "playford-theory", "playford-io", "playford-session", "playford-ai"];
+
 const { bytes: zipBytes, svgCount } = await logoZip();
 const zipKb = Math.ceil(zipBytes.byteLength / 1024);
 
@@ -129,12 +132,14 @@ const themes = [
           A change is shown first and saved only when you accept it. Off until you set it up, and capped in tokens.
         </li>
         <li>
-          <strong>Libraries.</strong> The engine's crates are on crates.io:
-          <a href="https://crates.io/crates/playford-core">playford-core</a>,
-          <a href="https://crates.io/crates/playford-theory">playford-theory</a>,
-          <a href="https://crates.io/crates/playford-io">playford-io</a>,
-          <a href="https://crates.io/crates/playford-session">playford-session</a> and
-          <a href="https://crates.io/crates/playford-ai">playford-ai</a>.
+          <strong>Libraries.</strong> The engine's crates are on crates.io: {
+            CRATES.map((name, i) => (
+              <>
+                {i === 0 ? "" : i === CRATES.length - 1 ? " and " : ", "}
+                <a href={`https://crates.io/crates/${name}`}>{name}</a>
+              </>
+            ))
+          }.
         </li>
       </ul>
       <div class="prose">
