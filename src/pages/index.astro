@@ -9,7 +9,16 @@ import { REPO_URL, TANGLED_URL } from "../lib/site";
 import { logoZip } from "../lib/logoZip";
 
 // The library crates published on crates.io (the CLI, `playford`, is in the install line).
-const CRATES = ["playford-core", "playford-theory", "playford-io", "playford-session", "playford-ai"];
+const CRATES = [
+  "playford-core",
+  "playford-theory",
+  "playford-io",
+  "playford-session",
+  "playford-ai",
+  "playford-render",
+  "playford-audio",
+  "playford-fonts",
+];
 
 const { bytes: zipBytes, svgCount } = await logoZip();
 const zipKb = Math.ceil(zipBytes.byteLength / 1024);
@@ -100,7 +109,7 @@ const themes = [
       <SectionHeading id="works-today">What works today</SectionHeading>
       <ul class="prose works">
         <li>
-          <strong>Desktop editor.</strong> Each score has its own window. The editor draws the score, reads where you are through your screen reader as you move, and plays it. Enter notes from the computer keyboard or a MIDI keyboard; the command line in the window takes every <code>playford shell</code> command. It opens and saves PTF and MusicXML, and exports MusicXML, MIDI and SVG. It plays through a SoundFont you can download from inside the app, or sends the music to a MIDI device.
+          <strong>Desktop editor.</strong> Each score has its own window. The editor engraves the score on one long line or on pages, reads where you are through your screen reader as you move, and plays it, with a band showing where the music is. Enter notes from the computer keyboard, a MIDI keyboard or the sidebar's tools. The command line in the window takes every <code>playford shell</code> command, and the AI features run in the window too. It opens and saves PTF and MusicXML, and exports MusicXML, MIDI, SVG and PDF, of the whole score or of one part. It plays through a SoundFont you can download from inside the app, or sends the music to a MIDI device.
         </li>
         <li>
           <strong>Write and edit.</strong> Create, show and edit PTF scores from the command line. Commands that change
@@ -147,12 +156,12 @@ const themes = [
       </ul>
       <div class="prose">
         <p>
-          <strong>What doesn't work yet:</strong> the editor's engraving is plain, with no systems, pages or PDF, and
-          there are no dynamics or articulations. Export to MuseScore, Dorico, Finale or Sibelius for printed music.
+          <strong>What doesn't work yet:</strong> dynamics, articulations and ornaments, which come next. Until then,
+          export to MuseScore, Dorico, Finale or Sibelius to add them.
         </p>
         <p>Install the command-line tool, <a href="https://crates.io/crates/playford">playford from crates.io</a>, with Rust's <code>cargo</code> (Rust 1.94.1 or later):</p>
         <pre tabindex="0" role="region" aria-label="Install command"><code>cargo install playford</code></pre>
-        <p>Run the desktop editor from <a href={REPO_URL}>the source</a>:</p>
+        <p>Run the desktop editor from <a href={REPO_URL}>the source</a> (Rust 1.95 or later):</p>
         <pre tabindex="0" role="region" aria-label="Commands to run the editor"><code>git clone https://github.com/TekGadgt/Playford
 cd Playford
 cargo run --release -p playford-app</code></pre>
