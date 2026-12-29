@@ -1,6 +1,6 @@
 {
   "name": "playford-wasm",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Playford's engine as WebAssembly, for the demo on playford.app",
   "license": "MIT OR Apache-2.0",
   "type": "module",
