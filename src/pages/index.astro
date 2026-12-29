@@ -6,6 +6,7 @@ import ScoreViews from "../components/ScoreViews.astro";
 import ThemeSwitch from "../components/ThemeSwitch.astro";
 import TryIt from "../components/TryIt.astro";
 import { REPO_URL, TANGLED_URL } from "../lib/site";
+import { ALL_RELEASES_URL, APP_VERSION, DOWNLOADS, RELEASE_URL, downloadUrl, megabytes } from "../data/release";
 import { logoZip } from "../lib/logoZip";
 
 // The library crates published on crates.io (the CLI, `playford`, is in the install line).
@@ -78,8 +79,7 @@ const themes = [
         tool and an MCP server for writing, checking, describing and playing scores.
       </p>
       <p class="status">
-        <strong>Early development.</strong> The desktop editor is usable but not packaged yet, so it runs from source.
-        Everything else runs from a terminal or through an AI agent.
+        <strong>Early development.</strong> Version {APP_VERSION} is the desktop editor's first release: <a href="#get-playford">download it</a> for macOS, Windows or Linux.
       </p>
       <p class="repo-link"><a href={REPO_URL}>Source on GitHub</a> <span aria-hidden="true">·</span> <a href={TANGLED_URL}>Source on Tangled</a></p>
     </div>
@@ -159,9 +159,31 @@ const themes = [
           <strong>What doesn't work yet:</strong> dynamics, articulations and ornaments, which come next. Until then,
           export to MuseScore, Dorico, Finale or Sibelius to add them.
         </p>
+      </div>
+    </section>
+
+    <section aria-labelledby="get-playford">
+      <SectionHeading id="get-playford">Get Playford</SectionHeading>
+      <p class="prose">The desktop editor, version {APP_VERSION}. Each download includes the MuseScore General SoundFont, so playback works straight away, and every license.</p>
+      <ul class="downloads">
+        {
+          DOWNLOADS.map((d) => (
+            <li>
+              <h3>{d.system}</h3>
+              <p class="runs-on">{d.runsOn}</p>
+              <p><a class="download" href={downloadUrl(d)}>{d.file}</a> <span class="size">({megabytes(d.bytes)})</span></p>
+              <p>{d.steps.split("`").map((part, i) => (i % 2 ? <code>{part}</code> : part))}</p>
+            </li>
+          ))
+        }
+      </ul>
+      <div class="prose">
+        <p>See <a href={RELEASE_URL}>the release notes</a> or <a href={ALL_RELEASES_URL}>every release</a>.</p>
+        <h3>Command line</h3>
         <p>Install the command-line tool, <a href="https://crates.io/crates/playford">playford from crates.io</a>, with Rust's <code>cargo</code> (Rust 1.94.1 or later):</p>
-        <pre tabindex="0" role="region" aria-label="Install command"><code>cargo install playford</code></pre>
-        <p>Run the desktop editor from <a href={REPO_URL}>the source</a> (Rust 1.95 or later):</p>
+        <pre tabindex="0" role="region" aria-label="Install command"><code>cargo install --locked playford</code></pre>
+        <h3>From source</h3>
+        <p>Run the desktop editor from <a href={REPO_URL}>the source</a> on any other system (Rust 1.95 or later):</p>
         <pre tabindex="0" role="region" aria-label="Commands to run the editor"><code>git clone https://github.com/TekGadgt/Playford
 cd Playford
 cargo run --release -p playford-app</code></pre>
@@ -354,6 +376,35 @@ cargo run --release -p playford-app</code></pre>
   }
   .works li {
     margin-block-end: 0.75rem;
+  }
+
+  .downloads {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    gap: 1rem;
+  }
+  .downloads li {
+    border: 1px solid var(--secondary);
+    border-radius: 6px;
+    padding: 1rem;
+  }
+  .downloads h3 {
+    margin-block-start: 0;
+  }
+  .downloads p {
+    margin-block: 0.5rem;
+  }
+  .runs-on {
+    font-style: italic;
+  }
+  .size {
+    white-space: nowrap;
+  }
+  .download {
+    font-weight: 600;
+    overflow-wrap: anywhere;
   }
 
   /* Brand: fixed panels that show one theme whatever the page theme is. */
